@@ -1,0 +1,18 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  // The package ID cannot change once the game is published.
+  appId: 'com.lrgames.carracing3d',
+  appName: 'LR Car Racing 3D',
+  webDir: 'dist',
+  backgroundColor: '#05070c',
+  // The web build targets Chrome 111; older WebViews get an explanation instead of a blank screen.
+  android: { minWebViewVersion: 111 },
+  server: { errorPath: 'unsupported.html' },
+  plugins: {
+    // Full screen, with safe-area insets passed to the page as CSS variables.
+    SystemBars: { hidden: true, style: 'DARK', insetsHandling: 'css', initialViewportFitValueHint: 'cover' },
+  },
+};
+
+export default config;
