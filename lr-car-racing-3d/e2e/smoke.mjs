@@ -246,9 +246,10 @@ try {
 
   // ---- persistence and corrupt saves ----
   if (runs('persistence')) {
+  const before = (await saveData()).coins;
   await page.reload();
   await screen('menu');
-  check('progress survives a restart', (await saveData()).coins === paid.coins);
+  check('progress survives a restart', (await saveData()).coins === before, `${before} coins`);
   await evaluate(() => localStorage.setItem('lr.save', '{"damaged":'));
   await page.reload();
   await screen('menu');
@@ -307,8 +308,8 @@ try {
   await shot('10-settings');
   await page.reload();
   await screen('menu');
-  data = await saveData();
-  check('settings persist', data.settings.mirrorControls === true && data.settings.quality === 'low');
+  const saved = await saveData();
+  check('settings persist', saved.settings.mirrorControls === true && saved.settings.quality === 'low');
 
   }
 
@@ -330,8 +331,8 @@ try {
   await shot('13-career-race');
   await fastForward();
   await screen('results');
-  data = await saveData();
-  check('a career result records stars', data.career.r1?.stars >= 1, `${data.career.r1?.stars} stars`);
+  const saved = await saveData();
+  check('a career result records stars', saved.career.r1?.stars >= 1, `${saved.career.r1?.stars} stars`);
   await shot('14-career-results');
   await tap('menu');
   await screen('career');
@@ -424,6 +425,44 @@ try {
   await tap('tutorial-finish');
   await screen('menu');
   check('finishing the tutorial returns to the menu', (await saveData()).tutorialDone);
+
+  }
+
+  // ---- settings during a race, a graphics change and turning the phone ----
+  if (runs('extras')) {
+  await evaluate(() => window.__lr.save.update((d) => { d.tutorialDone = true; d.settings.quality = 'medium'; d.settings.mirrorControls = false; }));
+  await page.reload();
+  await screen('menu');
+  await evaluate((config) => window.__lr.app.startRace(config), { kind: 'quick', mode: 'circuit', trackId: 'harbor', laps: 1, difficulty: 'normal', opponents: 5 });
+  await screen('race');
+  await waitPhase('racing');
+  await tap('pause');
+  await tap('settings');
+  await screen('settings');
+  await tap('set-mirrorControls');
+  await tap('set-quality-low');
+  await tap('back');
+  await screen('pause');
+  await tap('resume');
+  check('a setting changed during a race applies at once', !!(await page.$('.controls.mirrored')) && !(await race()).paused);
+  await tap('pause');
+  await tap('restart');
+  await tap('confirm');
+  await page.waitForFunction(() => window.__lr.renderer.profile.tier === 'low' && window.__lr.session()?.sim.director.phase === 'countdown' && !window.__lr.session().paused);
+  check('a graphics change applies when the race restarts', true);
+  await screen('race');
+  await waitPhase('racing');
+  const hintShown = () => page.$eval('#rotate', (e) => getComputedStyle(e).display !== 'none');
+  const size = page.viewport();
+  await page.setViewport({ ...size, width: size.height, height: size.width, isLandscape: false });
+  await page.waitForFunction(() => window.__lr.session().paused);
+  check('turning the phone upright pauses and asks to turn back', await hintShown());
+  await page.setViewport(size);
+  await sleep(300);
+  check('turning it back removes the notice and keeps the race paused', !(await hintShown()) && (await race()).paused);
+  await tap('quit');
+  await tap('confirm');
+  await screen('menu');
 
   }
 
