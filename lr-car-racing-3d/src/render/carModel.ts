@@ -406,10 +406,14 @@ export function createCar(look: CarAppearance, options: CarModelOptions): CarMod
   // Trim: splitter, diffuser, skirts, grille, mirrors and exhausts.
   const front = section(style, zMax);
   const rear = section(style, zMin);
+  const nose = style.stations[style.stations.length - 1]!;
+  // The grille and headlights must stay on the nose face, which is very low on some bodies.
+  const grilleHeight = Math.max(0.05, (front.top - 0.36) * 0.45);
+  const grilleY = Math.min(0.4, front.top - grilleHeight / 2 - 0.04);
   const trim: THREE.BufferGeometry[] = [
-    box(1.66, 0.07, 0.34, 0, style.stations[style.stations.length - 1]![1] - 0.05, zMax - 0.1),
+    box(1.66, 0.07, 0.34, 0, nose[1] - 0.05, zMax - 0.1),
     box(1.5, 0.14, 0.26, 0, style.stations[0]![1] - 0.05, zMin + 0.1),
-    box(0.86, Math.max(0.05, (front.top - 0.36) * 0.45), 0.04, 0, 0.4, zMax + 0.005),
+    box(0.86, grilleHeight, 0.04, 0, grilleY, zMax + 0.005),
   ];
   for (const side of [-1, 1]) {
     trim.push(box(0.1, 0.11, 1.55, side * 0.92, style.stations[2]![1] + 0.03, 0));
@@ -424,10 +428,11 @@ export function createCar(look: CarAppearance, options: CarModelOptions): CarMod
   const head = new THREE.MeshBasicMaterial({ color: 0xeaf6ff, toneMapped: false });
   const tail = new THREE.MeshStandardMaterial({ color: 0x5a0508, emissive: 0xff1a24, emissiveIntensity: 0.9, roughness: 0.4 });
   const reverse = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.4 });
-  const headY = Math.max(0.42, front.belt - 0.04);
+  const headHeight = Math.min(0.09, (front.top - nose[1]) * 0.45);
+  const headY = Math.min(Math.max(0.42, front.belt - 0.04), front.top - headHeight / 2 - 0.015);
   const tailY = rear.belt + 0.03;
   addMesh(chassis, mergeGeometries([
-    box(0.34, 0.09, 0.07, 0.5, headY, zMax - 0.005), box(0.34, 0.09, 0.07, -0.5, headY, zMax - 0.005),
+    box(0.34, headHeight, 0.07, 0.5, headY, zMax - 0.005), box(0.34, headHeight, 0.07, -0.5, headY, zMax - 0.005),
   ])!, head, false);
   addMesh(chassis, mergeGeometries([
     box(0.46, 0.085, 0.05, 0.5, tailY, zMin - 0.008), box(0.46, 0.085, 0.05, -0.5, tailY, zMin - 0.008),

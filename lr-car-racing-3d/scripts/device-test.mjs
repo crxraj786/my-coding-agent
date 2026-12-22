@@ -5,6 +5,7 @@
 // It installs the APK, drives the game with real taps and key presses (adb), and
 // reads the page through the WebView debugger, which only debug builds expose.
 // It uninstalls any existing copy of the game first, so its save data is lost.
+// Screenshots small enough to publish through the GitHub API go to publish/.
 import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,9 @@ if (!apk) {
   console.error('Usage: node scripts/device-test.mjs <debug.apk> [upgrade.apk]');
   process.exit(2);
 }
-fs.mkdirSync(output, { recursive: true });
+const publish = path.join(output, 'publish');
+fs.rmSync(publish, { recursive: true, force: true });
+fs.mkdirSync(publish, { recursive: true });
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 const shell = (command) => adb('shell', command);
@@ -29,6 +32,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const results = [];
 const info = [];
 const shots = [];
+const pageLog = [];
 
 function check(name, ok, detail = '') {
   results.push({ name, ok: Boolean(ok), detail });
@@ -58,22 +62,29 @@ class Page {
     throw new Error(`Could not attach to the WebView: ${last}`);
   }
 
-  connect(url) {
+  async connect(url) {
     this.id = 0;
     this.pending = new Map();
     this.socket = new WebSocket(url);
     this.socket.addEventListener('message', (event) => {
       const message = JSON.parse(event.data);
+      const { type, args } = message.method === 'Runtime.consoleAPICalled' ? message.params : {};
+      if (type === 'error' || type === 'warning') pageLog.push(`${type}: ${args.map((a) => a.value ?? a.description).join(' ')}`);
+      const entry = message.method === 'Log.entryAdded' ? message.params.entry : null;
+      if (entry?.level === 'error' || entry?.level === 'warning') pageLog.push(`${entry.level}: ${entry.text}`);
       const waiting = this.pending.get(message.id);
       if (!waiting) return;
       this.pending.delete(message.id);
       if (message.error) waiting.reject(new Error(message.error.message));
       else waiting.resolve(message.result);
     });
-    return new Promise((resolve, reject) => {
-      this.socket.addEventListener('open', () => resolve(this));
+    await new Promise((resolve, reject) => {
+      this.socket.addEventListener('open', resolve);
       this.socket.addEventListener('error', () => reject(new Error('WebSocket failed')));
     });
+    await this.send('Runtime.enable');
+    await this.send('Log.enable');
+    return this;
   }
 
   send(method, params = {}) {
@@ -150,13 +161,78 @@ function screenshot(name) {
   const file = path.join(output, `${String(shots.length + 1).padStart(2, '0')}-${name}.png`);
   fs.writeFileSync(file, png);
   shots.push(file);
+  return png;
 }
+
+/** Writes a JPEG under 48 kB: a check run's text holds 65,535 characters at most. */
+async function publishImage(name, image) {
+  for (const [width, quality] of [[960, 70], [960, 50], [800, 40], [640, 35], [480, 25]]) {
+    const jpeg = await sharp(image).resize({ width, withoutEnlargement: true }).jpeg({ quality }).toBuffer();
+    if (jpeg.length <= 48_000) return fs.writeFileSync(path.join(publish, `${name}.jpg`), jpeg);
+  }
+}
+
+/** Share of the right half of an image that is pure black, as an unpainted surface is. */
+async function blackShare(image) {
+  const { width, height } = await sharp(image).metadata();
+  const half = Math.floor(width / 2);
+  const { data, info } = await sharp(image).extract({ left: width - half, top: 0, width: half, height }).raw().toBuffer({ resolveWithObject: true });
+  let black = 0;
+  for (let i = 0; i < data.length; i += info.channels) if (data[i] <= 1 && data[i + 1] <= 1 && data[i + 2] <= 1) black++;
+  return black / (data.length / info.channels);
+}
+
+/** What the game itself drew, read back before the browser shows the frame. */
+async function readCanvas() {
+  const result = await page.eval(`new Promise((resolve) => {
+    let tries = 0;
+    const read = () => {
+      const canvas = document.getElementById('gl');
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const context = copy.getContext('2d');
+      context.drawImage(canvas, 0, 0);
+      // The menu does not draw on every frame: look again if this one is empty.
+      const middle = context.getImageData(copy.width * 0.75, copy.height * 0.8, 1, 1).data;
+      if (middle[0] + middle[1] + middle[2] === 0 && ++tries < 10) return requestAnimationFrame(read);
+      const gl = canvas.getContext('webgl2');
+      resolve({ error: gl.getError(), lost: gl.isContextLost(), size: canvas.width + 'x' + canvas.height, image: copy.toDataURL('image/png') });
+    };
+    requestAnimationFrame(read);
+  })`);
+  return { ...result, image: Buffer.from(result.image.split(',')[1], 'base64') };
+}
+
+/** Checks the 3D picture both as drawn and as shown on the screen. */
+async function checkScene(name) {
+  const screen = screenshot(name);
+  const canvas = await readCanvas();
+  const [drawn, shown] = [await blackShare(canvas.image), await blackShare(screen)];
+  const percent = (share) => `${(share * 100).toFixed(0)}% of the right half black`;
+  check(`${name}: 3D scene is drawn`, drawn < 0.5 && !canvas.lost, `canvas ${canvas.size}, ${percent(drawn)}, GL error ${canvas.error}`);
+  check(`${name}: 3D scene reaches the screen`, shown < 0.5, percent(shown));
+  await publishImage(`${name}-screen`, screen);
+  await publishImage(`${name}-canvas`, canvas.image);
+}
+
+const frameRate = () => page.eval(`new Promise((resolve) => {
+  let frames = 0;
+  const start = performance.now();
+  const count = () => {
+    frames += 1;
+    const time = performance.now() - start;
+    if (time < 5000) requestAnimationFrame(count);
+    else resolve((frames * 1000) / time);
+  };
+  requestAnimationFrame(count);
+})`);
 
 async function launch() {
   const started = shell(`am start -W -n ${ACTIVITY}`);
   const total = started.match(/TotalTime: (\d+)/)?.[1];
   page = await Page.attach();
-  await page.waitFor(`${screenSelector('menu')} && !document.querySelector('#splash')?.offsetParent`, 180_000);
+  await page.waitFor(`${screenSelector('menu')} && !document.getElementById('splash')`, 180_000);
   return total;
 }
 
@@ -193,17 +269,18 @@ async function run() {
     const d = gl.getExtension('WEBGL_debug_renderer_info'); return 'GPU ' + gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER); })()`));
   check('landscape', await page.eval('innerWidth > innerHeight'));
 
-  await page.waitFor(`!!document.querySelector('#modal .dialog')`, 30_000);
-  check('first run offers the tutorial', await page.eval(`document.querySelector('#modal .dialog h2')?.textContent.length > 0`));
-  await calibrate();
-  await tap('cancel');
-  check('tapping Skip closes the dialog', !(await page.eval(`!!document.querySelector('#modal .dialog')`)));
-  await sleep(3000);
-  screenshot('menu');
+  await sleep(5000);
+  info.push(`menu: ${(await frameRate()).toFixed(1)} frames/s`);
+  await checkScene('menu');
 
   // A quick race: drive with a held touch on the accelerator.
+  await calibrate();
   await tap('play');
-  await page.waitFor(screenSelector('play'));
+  await page.waitFor(`!!document.querySelector('#modal .dialog')`, 30_000);
+  check('first Play offers the tutorial', await page.eval(`document.querySelector('#modal .dialog h2')?.textContent.length > 0`));
+  await tap('cancel');
+  await page.waitFor(screenSelector('play'), 30_000);
+  check('Skip goes on to the race setup', !(await page.eval(`!!document.querySelector('#modal .dialog')`)));
   screenshot('quick-play');
   await tap('start');
   await page.waitFor(screenSelector('race'), 180_000);
@@ -212,9 +289,10 @@ async function run() {
   const hold = new Promise((resolve) => execFile('adb', ['shell', `input swipe ${gx} ${gy} ${gx} ${gy} 8000`], resolve));
   await sleep(6000);
   const driving = await speed();
-  screenshot('race');
+  await checkScene('race');
   await hold;
   check('holding the accelerator drives the car', driving > 5, `${driving} km/h`);
+  info.push(`race: ${(await frameRate()).toFixed(1)} frames/s`);
 
   shell('input keyevent KEYCODE_BACK');
   await page.waitFor(screenSelector('pause'), 30_000).catch(() => {});
@@ -286,15 +364,17 @@ check('no errors logged by the game', errors.length === 0, errors.slice(0, 3).jo
 // One small contact sheet, so that results can be reviewed without the artifacts.
 if (shots.length) {
   const tiles = await Promise.all(shots.map((file) => sharp(file).resize({ width: 420, height: 236, fit: 'contain', background: '#ff00ff' }).toBuffer()));
-  await sharp({ create: { width: 2 * 424, height: Math.ceil(tiles.length / 2) * 240, channels: 3, background: '#ff00ff' } })
+  const sheet = await sharp({ create: { width: 2 * 424, height: Math.ceil(tiles.length / 2) * 240, channels: 3, background: '#ff00ff' } })
     .composite(tiles.map((input, i) => ({ input, left: (i % 2) * 424, top: Math.floor(i / 2) * 240 })))
-    .jpeg({ quality: 50 }).toFile(path.join(output, 'sheet.jpg'));
+    .png().toBuffer();
+  await publishImage('sheet', sheet);
 }
 
 const failed = results.filter((r) => !r.ok);
 const report = [
   ...results.map((r) => `${r.ok ? 'PASS' : 'FAIL'} ${r.name}${r.detail ? ` (${r.detail})` : ''}`),
   ...info,
+  ...[...new Set(pageLog)].slice(0, 12).map((line) => `page ${line.slice(0, 300)}`),
   `${results.length - failed.length}/${results.length} checks passed`,
 ];
 fs.writeFileSync(path.join(output, 'report.txt'), `${report.join('\n')}\n`);

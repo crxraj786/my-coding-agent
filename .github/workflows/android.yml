@@ -56,7 +56,7 @@ jobs:
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for apk in apk/lr-car-racing-3d-1.0.0-*.apk; do
-            details=$("$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission)" | cut -c1-200)
+            details=$("$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|application-label:|uses-permission)" | cut -c1-200)
             summary="$(basename "$apk") $(du -h "$apk" | cut -f1)%0A$(echo "$details" | sed ':a;N;$!ba;s/\n/%0A/g')"
             echo "::notice title=$(basename "$apk")::$summary"
           done
@@ -110,17 +110,18 @@ jobs:
           path: lr-car-racing-3d/e2e/output/device/
           if-no-files-found: warn
       # Also published as a check run, readable through the GitHub API.
-      - name: Publish screenshot sheet
+      - name: Publish screenshots
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sheet=lr-car-racing-3d/e2e/output/device/sheet.jpg
-          [ -f "$sheet" ] || exit 0
-          base64 -w0 "$sheet" > sheet.txt
-          gh api "repos/$GITHUB_REPOSITORY/check-runs" \
-            -f name="Emulator screenshots" -f head_sha="${{ github.event.pull_request.head.sha || github.sha }}" \
-            -f status=completed -f conclusion=neutral \
-            -f "output[title]=Screenshots from the Android emulator" \
-            -f "output[summary]=Base64-encoded JPEG contact sheet in the text field." \
-            -F "output[text]=@sheet.txt" > /dev/null
+          shopt -s nullglob
+          for image in lr-car-racing-3d/e2e/output/device/publish/*.jpg; do
+            base64 -w0 "$image" > image.txt
+            gh api "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f name="Emulator screenshot: $(basename "$image" .jpg)" -f head_sha="${{ github.event.pull_request.head.sha || github.sha }}" \
+              -f status=completed -f conclusion=neutral \
+              -f "output[title]=Screenshot from the Android emulator" \
+              -f "output[summary]=Base64-encoded JPEG in the text field." \
+              -F "output[text]=@image.txt" > /dev/null
+          done
