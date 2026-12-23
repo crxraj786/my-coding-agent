@@ -156,6 +156,21 @@ try {
   await sleep(150);
   check('both controls release', (await race()).input.throttle === 0 && (await race()).input.steer === 0);
 
+  // Touch: every other pedal and arrow presses and releases.
+  for (const [control, key, value] of [['right', 'steer', 1], ['brake', 'brake', 1], ['drift', 'handbrake', true], ['nitro', 'nitro', true]]) {
+    const [cx, cy] = await center(`[data-control="${control}"]`);
+    const touch = await page.touchscreen.touchStart(cx, cy);
+    await sleep(150);
+    const down = (await race()).input[key];
+    await touch.end();
+    await sleep(150);
+    const up = (await race()).input[key];
+    check(`touch ${control} presses and releases`, down === value && !up, `${down} -> ${up}`);
+  }
+  await tap('reset');
+  check('the reset button puts the car back on the road',
+    await evaluate(() => window.__lr.session().sim.isGhost(window.__lr.session().sim.playerIndex)));
+
   await page.keyboard.down('ArrowRight');
   await sleep(120);
   check('keyboard steering works', (await race()).input.steer === 1);

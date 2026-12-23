@@ -20,7 +20,7 @@ export interface CameraTarget {
 
 const MODES = {
   chase: { distance: 6.9, height: 2.55, ahead: 5.5, lookHeight: 0.95, fov: 60 },
-  close: { distance: 5.1, height: 1.85, ahead: 7, lookHeight: 0.85, fov: 66 },
+  close: { distance: 5.1, height: 1.85, ahead: 7, lookHeight: 0.3, fov: 66 },
 };
 
 export class CameraRig {
