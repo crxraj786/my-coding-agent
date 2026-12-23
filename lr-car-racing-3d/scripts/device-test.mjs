@@ -194,11 +194,44 @@ async function locate(selector) {
   return [Math.round(offset[0] + x * ratio), Math.round(offset[1] + y * ratio)];
 }
 
-async function tap(id) {
-  const [x, y] = await locate(`[data-id="${id}"]`);
-  log(`tap ${id} at ${x},${y}`);
-  shell(`input tap ${x} ${y}`);
-  await sleep(1200);
+/** Records which input events reach the page, to tell a lost tap from a broken button. */
+const WATCH_INPUT = `(() => {
+  window.__events = [];
+  if (window.__watching) return;
+  window.__watching = true;
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
+    addEventListener(type, (e) => window.__events.push(type + '@' + (e.target.closest?.('[data-id]')?.dataset.id ?? e.target.tagName)), true);
+})()`;
+
+/** What the page and the window manager think is going on, for a failure report. */
+async function describe(reason) {
+  const started = Date.now();
+  const state = await page?.eval(`JSON.stringify({
+    screen: document.querySelector('[data-screen]')?.dataset.screen, dialog: document.querySelector('#modal h2')?.textContent ?? null,
+    hidden: document.hidden, focus: document.hasFocus(), events: window.__events })`).catch((error) => error.message);
+  let windows;
+  try {
+    windows = shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"');
+  } catch (error) {
+    windows = error.message;
+  }
+  log(`${reason}: page ${state ?? 'not attached'} (answered in ${Date.now() - started} ms); ${windows.replace(/\s+/g, ' ')}`);
+}
+
+/** Taps an element. A tap that never reaches it is reported and tried once more. */
+async function tap(id, { closes = false } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    const [x, y] = await locate(`[data-id="${id}"]`);
+    await page.eval(WATCH_INPUT);
+    log(`tap ${id} at ${x},${y}`);
+    shell(`input tap ${x} ${y}`);
+    await sleep(1200);
+    // The page is gone after a tap that closes the app.
+    if (closes) return;
+    if (await page.waitFor(`window.__events.includes('click@${id}')`, 20_000).then(() => true, () => false)) return;
+    await describe(`tap on ${id} did not arrive`);
+    if (attempt === 2) throw new Error(`tap on ${id} did not arrive`);
+  }
 }
 
 /** Finds where the page sits on the screen by tapping a point and reading it back. */
@@ -382,6 +415,7 @@ async function section(name, body, { recover = true } = {}) {
     await body();
   } catch (error) {
     check(`${name}: completed`, false, error.message.slice(0, 300));
+    await describe(`after ${name} failed`);
     try { screenshot(`failed-${name}`); } catch (shotError) { log(shotError.message); }
     if (recover) await relaunch().catch((launchError) => log(`relaunch failed: ${launchError.message}`));
   }
@@ -474,11 +508,17 @@ async function testRace() {
   screenshot('pause');
   await tap('resume');
   check('Resume returns to the race', !(await page.eval(screenSelector('pause'))));
+  // A slow emulator may take a while to leave and to come back: wait for both.
+  const left = Date.now();
   shell('input keyevent KEYCODE_HOME');
-  await sleep(3000);
+  const hidden = await page.waitFor('document.hidden', MINUTE).then(() => true, () => false);
+  log(`${hidden ? 'app hidden' : 'app still visible'} ${((Date.now() - left) / 1000).toFixed(1)} s after Home`);
+  await sleep(2000);
   shell(`am start -n ${ACTIVITY}`);
+  await page.waitFor('!document.hidden', MINUTE).catch(() => {});
   await sleep(3000);
-  check('leaving the app pauses the race', await page.eval(screenSelector('pause')));
+  check('leaving the app pauses the race', hidden && await page.eval(screenSelector('pause')));
+  screenshot('returned');
   await tap('quit');
   await tap('confirm');
   await page.waitFor(screenSelector('menu'), MINUTE);
@@ -522,7 +562,7 @@ async function testExit() {
   shell('input keyevent KEYCODE_BACK');
   await page.waitFor(`!!document.querySelector('#modal [data-id="confirm"]')`, 30_000);
   check('Back on the menu asks before exiting', foreground());
-  await tap('confirm');
+  await tap('confirm', { closes: true });
   await sleep(3000);
   check('Exit closes the game', !foreground());
 }
@@ -554,8 +594,15 @@ async function finish() {
   const errors = lines.filter((l) => / E\/Capacitor/.test(l) || /Uncaught \(in promise\)|Uncaught [A-Z]\w*Error/.test(l));
   check('no crashes or ANRs', lines.length > 1 && crashes.length === 0, crashes.slice(0, 3).join(' | ') || `${lines.length} log lines`);
   check('no errors logged by the game', lines.length > 1 && errors.length === 0, errors.slice(0, 3).join(' | '));
-  const telling = /FATAL|AndroidRuntime|F\/|SIGSEGV|SIGABRT|ANR in|lowmemorykiller|chromium|cr_|EGL|GLES|gralloc|emugl|Capacitor|carracing|has died|crash/i;
-  fs.writeFileSync(path.join(publish, 'logcat.txt'), `${lines.filter((l) => telling.test(l)).slice(-250).map((l) => l.slice(0, 220)).join('\n')}\n`);
+  const telling = /FATAL|AndroidRuntime|F\/|SIGSEGV|SIGABRT|ANR in|lowmemorykiller|chromium|cr_|EGL|GLES|gralloc|emugl|Capacitor|carracing|has died|crash|InputDispatcher|Focus/i;
+  const noise = /AppsFilter|app_time_stats|To native \(Capacitor|V\/Capacitor\(|Line 3[35]\d - Msg|Bugle|Heterodyne|cronet|bwfc/i;
+  // A check run holds 65,535 characters: publish in parts and keep the most recent.
+  const parts = [''];
+  for (const line of lines.filter((l) => telling.test(l) && !noise.test(l))) {
+    if (parts.at(-1).length > 58_000) parts.push('');
+    parts[parts.length - 1] += `${line.slice(0, 220)}\n`;
+  }
+  parts.slice(-6).forEach((text, i) => fs.writeFileSync(path.join(publish, `logcat-${i + 1}.txt`), text));
 
   // One small contact sheet, so that results can be reviewed without the artifacts.
   if (shots.length) {

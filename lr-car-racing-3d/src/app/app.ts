@@ -111,7 +111,9 @@ export class App implements UiContext {
     window.addEventListener('unhandledrejection', (e) => this.diagnostics.log('error', String(e.reason)));
     if (Capacitor.isNativePlatform()) {
       void NativeApp.addListener('backButton', () => this.back());
-      void NativeApp.addListener('appStateChange', ({ isActive }) => background(!isActive));
+      // Android's pause and resume also cover overlays that never fully hide the page.
+      void NativeApp.addListener('pause', () => background(true));
+      void NativeApp.addListener('resume', () => background(false));
     }
   }
 

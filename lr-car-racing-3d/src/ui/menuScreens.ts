@@ -10,6 +10,7 @@ import { computeTimeTargets } from '../race/targets';
 import type { RaceMode } from '../race/director';
 import { defaultSettings, type Settings } from '../save/schema';
 import logoUrl from '../assets/logo.webp';
+import notices from '../assets/third-party-notices.txt?raw';
 import type { UiContext } from './context';
 import { button, coins, h, icon, stars, type Child } from './dom';
 import type { Screen } from './screenManager';
@@ -357,9 +358,14 @@ export function creditsScreen(context: UiContext): Screen {
       h('h3', null, 'Open-source software'),
       h('ul', null,
         h('li', null, 'three.js — MIT licence, © three.js authors'),
-        h('li', null, 'Capacitor — MIT licence, © Ionic'),
+        h('li', null, 'Capacitor — MIT licence, © Drifty Co. and Ionic'),
         h('li', null, 'Barlow typeface — SIL Open Font Licence 1.1, © The Barlow Project Authors'),
         h('li', null, 'Rajdhani typeface — SIL Open Font Licence 1.1, © Indian Type Foundry'),
+        h('li', null, 'AndroidX, Kotlin, Guava and Apache Cordova libraries — Apache Licence 2.0'),
+      ),
+      h('details', null,
+        h('summary', null, 'Full licence texts'),
+        h('pre', { class: 'notices' }, notices),
       ),
       h('h3', null, 'Privacy'),
       h('p', null, 'The game works offline, collects no personal data and contains no ads or purchases. Progress is stored only on this device.'),

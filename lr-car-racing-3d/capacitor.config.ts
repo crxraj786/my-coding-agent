@@ -10,8 +10,9 @@ const config: CapacitorConfig = {
   android: { minWebViewVersion: 111 },
   server: { errorPath: 'unsupported.html' },
   plugins: {
-    // Full screen, with safe-area insets passed to the page as CSS variables.
-    SystemBars: { hidden: true, style: 'DARK', insetsHandling: 'css', initialViewportFitValueHint: 'cover' },
+    // Full screen. Newer WebViews give the page env(safe-area-inset-*) and older ones are
+    // padded natively; Capacitor's extra CSS injection fails noisily during start-up.
+    SystemBars: { hidden: true, style: 'DARK', insetsHandling: 'native', initialViewportFitValueHint: 'cover' },
   },
 };
 

@@ -5,10 +5,12 @@ on:
   push:
     paths:
       - 'lr-car-racing-3d/**'
+      - '!lr-car-racing-3d/**.md'
       - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'lr-car-racing-3d/**'
+      - '!lr-car-racing-3d/**.md'
       - '.github/workflows/android.yml'
 
 concurrency:
@@ -90,13 +92,14 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    # Two generations of WebView and of software GPU, to tell game faults from emulator ones.
+    # An older and a current WebView. ANGLE on SwiftShader, because the emulator's
+    # other software GPU crashes while a track loads.
     strategy:
       fail-fast: false
       matrix:
         include:
           - api: 34
-            gpu: swiftshader_indirect
+            gpu: swangle_indirect
           - api: 36
             gpu: swangle_indirect
     permissions:

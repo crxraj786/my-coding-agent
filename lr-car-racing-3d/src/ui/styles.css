@@ -1,5 +1,5 @@
 /* Dark graphite, metallic silver, racing red, controlled neon blue. */
-/* Capacitor sets --safe-area-inset-* on Android; browsers provide env(). */
+/* Safe areas: env() from the browser or WebView (--safe-area-inset-* overrides it). */
 :root {
   --bg: #0a0d13;
   --panel: rgba(17, 22, 33, 0.92);
@@ -164,6 +164,8 @@ kbd .icon { margin: 0 3px; }
 .howto table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .howto td { padding: 2px 6px 2px 0; vertical-align: middle; }
 .howto ul, .credits ul { margin: 0 0 10px; padding-left: 18px; }
+.credits summary { min-height: 36px; line-height: 36px; cursor: pointer; }
+.notices { white-space: pre-wrap; font-size: 11px; color: var(--muted); user-select: text; }
 kbd { display: inline-block; min-width: 46px; padding: 1px 6px; text-align: center; border: 1px solid var(--line); border-radius: 5px; font: 700 12px var(--display); background: #1b2334; }
 .credits .scroll { flex: 1; min-height: 0; margin: 0 var(--pad-r) var(--pad-b) var(--pad-l); overflow-y: auto; }
 
