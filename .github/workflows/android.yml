@@ -86,10 +86,19 @@ jobs:
           if-no-files-found: error
 
   emulator:
-    name: Test APK on an Android emulator
+    name: Test APK on an Android ${{ matrix.api }} emulator
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Two generations of WebView and of software GPU, to tell game faults from emulator ones.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            gpu: swiftshader_indirect
+          - api: 36
+            gpu: swangle_indirect
     permissions:
       contents: read
       checks: write
@@ -115,19 +124,19 @@ jobs:
         # The test ends itself sooner; this leaves time to publish what it saw.
         timeout-minutes: 32
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_2
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none
           working-directory: lr-car-racing-3d
           script: node scripts/device-test.mjs apk/lr-car-racing-3d-1.0.0-debug.apk apk/lr-car-racing-3d-upgrade-test.apk apk/lr-car-racing-3d-1.0.0.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: lr-car-racing-3d-device-test
+          name: lr-car-racing-3d-device-test-api${{ matrix.api }}
           path: lr-car-racing-3d/e2e/output/device/
           if-no-files-found: warn
       # Also published as check runs, readable through the GitHub API.
@@ -136,6 +145,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          DEVICE: API ${{ matrix.api }}
         run: |
           shopt -s nullglob
           cd lr-car-racing-3d/e2e/output/device/publish || exit 0
@@ -144,13 +154,13 @@ jobs:
               -f status=completed -f conclusion=neutral -f "output[title]=$1" \
               -f "output[summary]=$2" -F "output[text]=@$3" > /dev/null
           }
-          if [ -f progress.txt ]; then
-            tail -c 60000 progress.txt > ../progress-tail.txt
-            post 'Emulator progress log' 'How far the device test got.' ../progress-tail.txt
-          fi
+          for log in *.txt; do
+            tail -c 60000 "$log" > "../$log"
+            post "Emulator ${log%.txt} ($DEVICE)" 'Written by the device test.' "../$log"
+          done
           for image in *.jpg; do
             base64 -w0 "$image" > ../image.txt
-            post "Emulator screenshot: ${image%.jpg}" 'Base64-encoded JPEG in the text field.' ../image.txt
+            post "Emulator screenshot ($DEVICE): ${image%.jpg}" 'Base64-encoded JPEG in the text field.' ../image.txt
           done
 
   # Runs only for commits marked [apk].

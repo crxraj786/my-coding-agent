@@ -7,7 +7,7 @@
 // A release APK has no debugger, so it is only launched and photographed.
 // It uninstalls any existing copy of the game first, so its save data is lost.
 // Progress and screenshots small enough to publish through the GitHub API go to publish/.
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,8 +59,36 @@ function adbWithin(timeout, args, encoding = 'utf8') {
   try {
     return execFileSync('adb', args, { encoding, maxBuffer: 64 * 1024 * 1024, timeout, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (error) {
-    throw new Error(`adb ${args.join(' ').slice(0, 90)}: ${error.code ?? error.message.split('\n')[0]}`);
+    reportHost();
+    const said = String(error.stderr || error.stdout || '').trim().split('\n').pop();
+    throw new Error(`adb ${args.join(' ').slice(0, 90)}: ${error.code ?? said}`);
   }
+}
+
+/** Records once, at the first failing adb call, whether the emulator is still there. */
+let hostReported = false;
+function reportHost() {
+  if (hostReported) return;
+  hostReported = true;
+  const run = (command, args) => {
+    try {
+      return execFileSync(command, args, { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    } catch (error) {
+      return String(error.stdout || error.message).trim();
+    }
+  };
+  log(`adb failed. devices: ${run('adb', ['devices']).replace(/\s+/g, ' ')}; emulator processes: ${run('pgrep', ['-fc', 'qemu-system'])}`);
+  log(`host memory: ${run('free', ['-m']).replace(/\n/g, ' | ').replace(/ +/g, ' ')}`);
+  const kernel = run('sudo', ['-n', 'dmesg']).split('\n').filter((l) => /oom|killed process|segfault|general protection/i.test(l));
+  if (kernel.length) log(`host kernel: ${kernel.slice(-4).join(' | ')}`);
+}
+
+/** Streams logcat to a file from the start, so that it outlives a crashed emulator. */
+const logcatFile = path.join(output, 'logcat.txt');
+let logcat;
+function followLogcat() {
+  const file = fs.openSync(logcatFile, 'w');
+  logcat = spawn('adb', ['logcat', '-v', 'time'], { stdio: ['ignore', file, file] });
 }
 const adb = (...args) => adbWithin(MINUTE, args).trim();
 const install = (...args) => adbWithin(4 * MINUTE, ['install', ...args]).trim();
@@ -342,6 +370,7 @@ async function relaunch() {
 const settingValue = (id) => `document.querySelector('[data-id="${id}"]')?.textContent`;
 const speed = () => page.eval(`Number(document.querySelector('.speed b.speed, b.speed')?.textContent ?? 0)`);
 const foreground = () => shell('dumpsys activity activities').split('\n').some((line) => /mResumedActivity|topResumedActivity/.test(line) && line.includes(PACKAGE));
+const memory = (when) => `memory ${when}: ${shell(`dumpsys meminfo ${PACKAGE}`).match(/TOTAL PSS:\s+(\d+)/)?.[1] ?? '?'} kB PSS`;
 const versionCode = () => shell(`dumpsys package ${PACKAGE}`).match(/versionCode=(\d+)/)?.[1];
 const debuggable = () => /flags=\[[^\]]*\bDEBUGGABLE\b/i.test(shell(`dumpsys package ${PACKAGE}`));
 
@@ -364,6 +393,7 @@ async function testInstall() {
   shell('settings put secure immersive_mode_confirmations confirmed');
   try { shell('cmd connectivity airplane-mode enable'); } catch { note('airplane mode not available'); }
   adb('logcat', '-c');
+  followLogcat();
 
   check('APK installs', install(apk).includes('Success'));
   const dump = shell(`dumpsys package ${PACKAGE}`);
@@ -378,13 +408,32 @@ async function testBoot() {
   const total = await launch();
   check('boots to the main menu offline', true, `activity ${total} ms, menu after ${((Date.now() - started) / 1000).toFixed(1)} s`);
   note(await page.eval(`navigator.userAgent.match(/Chrome\\/[\\d.]+/)?.[0] + ', viewport ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio`));
-  note(await page.eval(`(() => { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'no WebGL2';
+  // Asked of the game's own context: a second one may disturb the emulator's GPU.
+  note(await page.eval(`(() => { const gl = document.getElementById('gl').getContext('webgl2');
     const d = gl.getExtension('WEBGL_debug_renderer_info'); return 'GPU ' + gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER); })()`));
   check('landscape', await page.eval('innerWidth > innerHeight'));
   await sleep(5000);
   note(`menu: ${(await frameRate()).toFixed(1)} frames/s`);
   note(`game context: ${await page.eval(GAME_CONTEXT)}`);
   await checkScene('menu');
+  note(memory('on the menu'));
+}
+
+/**
+ * Not a check: shows how this device copes with another WebGL context beside the
+ * game's own. The game never creates one.
+ */
+async function testSecondContext() {
+  if (await page.eval(screenSelector('settings'))) await tap('back');
+  await page.waitFor(screenSelector('menu'), MINUTE);
+  await sleep(3000);
+  const before = await blackShare((await readCanvas()).image);
+  await page.eval(`(window.__extra = document.createElement('canvas').getContext('webgl2'), true)`);
+  await sleep(3000);
+  const { image } = await readCanvas();
+  await publishImage('second-context-canvas', image);
+  const after = await blackShare(image);
+  note(`with a second WebGL context the black part of the right half goes from ${(before * 100).toFixed(0)}% to ${(after * 100).toFixed(0)}%`);
   note(`GL probe: ${await page.eval(GL_PROBE)}`);
 }
 
@@ -400,8 +449,15 @@ async function testRace() {
   await tap('start');
   await page.waitFor(screenSelector('race'), 3 * MINUTE);
   log('race screen open');
-  await page.waitFor(`/[1-9]/.test(document.querySelector('.hud-clock .time')?.textContent ?? '')`, 3 * MINUTE);
-  log('race clock running');
+  await page.eval(`(() => { window.__frames = 0; const count = () => { window.__frames += 1; requestAnimationFrame(count); }; requestAnimationFrame(count); })()`);
+  const end = Date.now() + 4 * MINUTE;
+  for (let running = false; !running; ) {
+    const state = await page.eval(`({ frames: window.__frames, time: document.querySelector('.hud-clock .time')?.textContent ?? '' })`);
+    log(`race: ${state.frames} frames, clock ${state.time || '-'}`);
+    running = /[1-9]/.test(state.time);
+    if (!running && Date.now() > end) throw new Error('the race clock did not start');
+    if (!running) await sleep(5000);
+  }
   const [gx, gy] = await locate('[data-control="gas"]');
   const hold = new Promise((resolve) => execFile('adb', ['shell', `input swipe ${gx} ${gy} ${gx} ${gy} 8000`], { timeout: MINUTE, killSignal: 'SIGKILL' }, resolve));
   await sleep(6000);
@@ -410,6 +466,7 @@ async function testRace() {
   await checkScene('race');
   await hold;
   note(`race: ${(await frameRate()).toFixed(1)} frames/s`);
+  note(memory('in a race'));
 
   shell('input keyevent KEYCODE_BACK');
   await page.waitFor(screenSelector('pause'), 30_000).catch(() => {});
@@ -490,17 +547,15 @@ let finished = false;
 async function finish() {
   if (finished) return;
   finished = true;
-  page?.close();
-  try {
-    const logcat = adbWithin(2 * MINUTE, ['logcat', '-d', '-v', 'brief']);
-    fs.writeFileSync(path.join(output, 'logcat.txt'), logcat);
-    const crashes = logcat.split('\n').filter((l) => l.includes('FATAL EXCEPTION') || (l.includes('Fatal signal') && l.includes(PACKAGE)) || l.includes(`ANR in ${PACKAGE}`));
-    const errors = logcat.split('\n').filter((l) => /^E\/Capacitor/.test(l) || /Uncaught \(in promise\)|Uncaught [A-Z]\w*Error/.test(l));
-    check('no crashes or ANRs', crashes.length === 0, crashes.slice(0, 3).join(' | '));
-    check('no errors logged by the game', errors.length === 0, errors.slice(0, 3).join(' | '));
-  } catch (error) {
-    check('logcat read', false, error.message);
-  }
+  try { page?.close(); } catch { /* the device may be gone */ }
+  logcat?.kill();
+  const lines = fs.existsSync(logcatFile) ? fs.readFileSync(logcatFile, 'utf8').split('\n') : [];
+  const crashes = lines.filter((l) => l.includes('FATAL EXCEPTION') || (l.includes('Fatal signal') && l.includes(PACKAGE)) || l.includes(`ANR in ${PACKAGE}`));
+  const errors = lines.filter((l) => / E\/Capacitor/.test(l) || /Uncaught \(in promise\)|Uncaught [A-Z]\w*Error/.test(l));
+  check('no crashes or ANRs', lines.length > 1 && crashes.length === 0, crashes.slice(0, 3).join(' | ') || `${lines.length} log lines`);
+  check('no errors logged by the game', lines.length > 1 && errors.length === 0, errors.slice(0, 3).join(' | '));
+  const telling = /FATAL|AndroidRuntime|F\/|SIGSEGV|SIGABRT|ANR in|lowmemorykiller|chromium|cr_|EGL|GLES|gralloc|emugl|Capacitor|carracing|has died|crash/i;
+  fs.writeFileSync(path.join(publish, 'logcat.txt'), `${lines.filter((l) => telling.test(l)).slice(-250).map((l) => l.slice(0, 220)).join('\n')}\n`);
 
   // One small contact sheet, so that results can be reviewed without the artifacts.
   if (shots.length) {
@@ -537,6 +592,7 @@ await section('boot', testBoot);
 await section('race', testRace);
 await section('settings', testSettings);
 if (upgradeApk) await section('upgrade', testUpgrade);
+await section('second context', testSecondContext);
 await section('exit', testExit);
 if (releaseApk) await section('release', testRelease, { recover: false });
 await finish();
