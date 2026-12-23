@@ -23,6 +23,9 @@ export class Renderer {
 
   constructor(canvas: HTMLCanvasElement, quality: QualityProfile) {
     this.quality = quality;
+    // Create the context at the canvas's real size, not the default 300x150.
+    canvas.width = Math.floor(window.innerWidth * this.pixelRatio);
+    canvas.height = Math.floor(window.innerHeight * this.pixelRatio);
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 1.05;
@@ -62,6 +65,9 @@ export class Renderer {
     this.height = Math.max(1, height);
     this.gl.setPixelRatio(this.pixelRatio);
     this.gl.setSize(this.width, this.height);
+    // setSize leaves three.js's scissor box at the old size, and the Android
+    // emulator's WebView clipped drawing to it although scissoring was off.
+    this.gl.setScissor(0, 0, this.width, this.height);
     this.composer?.setPixelRatio(this.pixelRatio);
     this.composer?.setSize(this.width, this.height);
   }

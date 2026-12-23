@@ -307,8 +307,8 @@ kbd { display: inline-block; min-width: 46px; padding: 1px 6px; text-align: cent
 .dialog { width: min(420px, 100%); max-height: 100%; overflow-y: auto; }
 .dialog h2 { margin: 0 0 6px; font-size: 20px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-#toast { position: fixed; z-index: 30; left: 50%; top: 8px; max-width: 80vw; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--blue); background: rgba(10, 16, 28, 0.96); text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, -12px); transition: opacity 0.2s, transform 0.2s; }
-#toast.visible { opacity: 1; transform: translate(-50%, 0); }
+#toast { position: fixed; z-index: 30; left: 50%; top: 8px; max-width: calc(80vw / var(--ui-scale, 1)); transform-origin: 50% 0; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--blue); background: rgba(10, 16, 28, 0.96); text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, -12px) scale(var(--ui-scale, 1)); transition: opacity 0.2s, transform 0.2s; }
+#toast.visible { opacity: 1; transform: translate(-50%, 0) scale(var(--ui-scale, 1)); }
 #rotate { display: none; }
 @media (orientation: portrait) and (pointer: coarse) {
   #rotate { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; font: 700 22px var(--display); background: #07090e; }
@@ -335,6 +335,17 @@ kbd { display: inline-block; min-width: 46px; padding: 1px 6px; text-align: cent
   .setup-footer .car-chip small { display: none; }
   .setup-footer .segmented .btn { padding-inline: 8px; }
   .setup-footer .start { min-width: 112px; }
+}
+
+/* The layout is drawn for phones: on tablets and desktops, enlarge it as a whole. */
+@media (min-width: 900px) and (min-height: 560px) {
+  :root { --ui-scale: 1.2; }
+}
+@media (min-width: 1200px) and (min-height: 720px) {
+  :root { --ui-scale: 1.4; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  #ui, .dialog-backdrop { right: auto; bottom: auto; width: calc(100% / var(--ui-scale)); height: calc(100% / var(--ui-scale)); transform: scale(var(--ui-scale)); transform-origin: 0 0; }
 }
 
 @keyframes pop { from { transform: scale(1.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }

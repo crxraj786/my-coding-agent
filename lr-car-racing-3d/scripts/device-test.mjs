@@ -1,11 +1,12 @@
 // Smoke test of the Android APK on a connected device or emulator.
 //
-//   node scripts/device-test.mjs app-debug.apk [app-debug-upgrade.apk]
+//   node scripts/device-test.mjs <debug.apk> [upgrade.apk] [release.apk]
 //
 // It installs the APK, drives the game with real taps and key presses (adb), and
 // reads the page through the WebView debugger, which only debug builds expose.
+// A release APK has no debugger, so it is only launched and photographed.
 // It uninstalls any existing copy of the game first, so its save data is lost.
-// Screenshots small enough to publish through the GitHub API go to publish/.
+// Progress and screenshots small enough to publish through the GitHub API go to publish/.
 import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,33 +16,60 @@ import sharp from 'sharp';
 const PACKAGE = 'com.lrgames.carracing3d';
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
 const PORT = 9333;
+const MINUTE = 60_000;
+/** Sections starting after this are skipped; the watchdog ends the run a little later. */
+const DEADLINE = 20 * MINUTE;
+const WATCHDOG = 25 * MINUTE;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'e2e', 'output', 'device');
-const [apk, upgradeApk] = process.argv.slice(2);
+const [apk, upgradeApk, releaseApk] = process.argv.slice(2);
 if (!apk) {
-  console.error('Usage: node scripts/device-test.mjs <debug.apk> [upgrade.apk]');
+  console.error('Usage: node scripts/device-test.mjs <debug.apk> [upgrade.apk] [release.apk]');
   process.exit(2);
 }
 const publish = path.join(output, 'publish');
 fs.rmSync(publish, { recursive: true, force: true });
 fs.mkdirSync(publish, { recursive: true });
 
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
-const shell = (command) => adb('shell', command);
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const began = Date.now();
 const results = [];
 const info = [];
 const shots = [];
 const pageLog = [];
 
+/** Written as the run goes, so that a hung or cancelled run still shows how far it got. */
+function log(line) {
+  const stamped = `[${Math.round((Date.now() - began) / 1000)}s] ${line}`;
+  console.log(stamped);
+  fs.appendFileSync(path.join(publish, 'progress.txt'), `${stamped}\n`);
+}
+
 function check(name, ok, detail = '') {
   results.push({ name, ok: Boolean(ok), detail });
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+  log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
 }
+
+function note(line) {
+  info.push(line);
+  log(line);
+}
+
+/** Every adb call has a time limit: a stuck emulator must not stall the run. */
+function adbWithin(timeout, args, encoding = 'utf8') {
+  try {
+    return execFileSync('adb', args, { encoding, maxBuffer: 64 * 1024 * 1024, timeout, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (error) {
+    throw new Error(`adb ${args.join(' ').slice(0, 90)}: ${error.code ?? error.message.split('\n')[0]}`);
+  }
+}
+const adb = (...args) => adbWithin(MINUTE, args).trim();
+const install = (...args) => adbWithin(4 * MINUTE, ['install', ...args]).trim();
+const shell = (command) => adb('shell', command);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A minimal Chrome DevTools Protocol client for the app's WebView. */
 class Page {
-  static async attach(timeout = 120_000) {
+  static async attach(timeout = 2 * MINUTE) {
     const end = Date.now() + timeout;
     let last = 'no WebView debugger socket';
     while (Date.now() < end) {
@@ -50,7 +78,7 @@ class Page {
         const socket = `webview_devtools_remote_${pid}`;
         if (pid && shell('cat /proc/net/unix').includes(socket)) {
           adb('forward', `tcp:${PORT}`, `localabstract:${socket}`);
-          const pages = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+          const pages = await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(10_000) })).json();
           const target = pages.find((p) => p.type === 'page' && p.webSocketDebuggerUrl);
           if (target) return await new Page().connect(target.webSocketDebuggerUrl);
         }
@@ -79,8 +107,9 @@ class Page {
       else waiting.resolve(message.result);
     });
     await new Promise((resolve, reject) => {
-      this.socket.addEventListener('open', resolve);
-      this.socket.addEventListener('error', () => reject(new Error('WebSocket failed')));
+      const timer = setTimeout(() => reject(new Error('WebSocket did not open')), 20_000);
+      this.socket.addEventListener('open', () => { clearTimeout(timer); resolve(); });
+      this.socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('WebSocket failed')); });
     });
     await this.send('Runtime.enable');
     await this.send('Log.enable');
@@ -90,7 +119,7 @@ class Page {
   send(method, params = {}) {
     const id = ++this.id;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`${method} timed out`)), 60_000);
+      const timer = setTimeout(() => reject(new Error(`${method} timed out`)), MINUTE);
       this.pending.set(id, {
         resolve: (value) => { clearTimeout(timer); resolve(value); },
         reject: (error) => { clearTimeout(timer); reject(error); },
@@ -105,14 +134,14 @@ class Page {
     return result.value;
   }
 
-  async waitFor(expression, timeout = 120_000) {
+  async waitFor(expression, timeout = 2 * MINUTE) {
     const end = Date.now() + timeout;
     while (Date.now() < end) {
       const value = await this.eval(expression).catch(() => null);
       if (value) return value;
       await sleep(500);
     }
-    throw new Error(`Timed out waiting for ${expression}`);
+    throw new Error(`Timed out waiting for ${expression.slice(0, 80)}`);
   }
 
   close() {
@@ -139,6 +168,7 @@ async function locate(selector) {
 
 async function tap(id) {
   const [x, y] = await locate(`[data-id="${id}"]`);
+  log(`tap ${id} at ${x},${y}`);
   shell(`input tap ${x} ${y}`);
   await sleep(1200);
 }
@@ -153,11 +183,11 @@ async function calibrate() {
   shell(`input tap ${x} ${y}`);
   const [cx, cy, ratio] = await page.waitFor('window.__tap && [...window.__tap, devicePixelRatio]', 30_000);
   offset = [x - cx * ratio, y - cy * ratio];
-  info.push(`screen ${Math.max(a, b)}x${Math.min(a, b)}, page offset ${offset.map(Math.round).join(',')}`);
+  log(`screen ${Math.max(a, b)}x${Math.min(a, b)}, page offset ${offset.map(Math.round).join(',')}`);
 }
 
 function screenshot(name) {
-  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 });
+  const png = adbWithin(MINUTE, ['exec-out', 'screencap', '-p'], 'buffer');
   const file = path.join(output, `${String(shots.length + 1).padStart(2, '0')}-${name}.png`);
   fs.writeFileSync(file, png);
   shots.push(file);
@@ -176,10 +206,10 @@ async function publishImage(name, image) {
 async function blackShare(image) {
   const { width, height } = await sharp(image).metadata();
   const half = Math.floor(width / 2);
-  const { data, info } = await sharp(image).extract({ left: width - half, top: 0, width: half, height }).raw().toBuffer({ resolveWithObject: true });
+  const { data, info: raw } = await sharp(image).extract({ left: width - half, top: 0, width: half, height }).raw().toBuffer({ resolveWithObject: true });
   let black = 0;
-  for (let i = 0; i < data.length; i += info.channels) if (data[i] <= 1 && data[i + 1] <= 1 && data[i + 2] <= 1) black++;
-  return black / (data.length / info.channels);
+  for (let i = 0; i < data.length; i += raw.channels) if (data[i] <= 1 && data[i + 1] <= 1 && data[i + 2] <= 1) black++;
+  return black / (data.length / raw.channels);
 }
 
 /** What the game itself drew, read back before the browser shows the frame. */
@@ -197,7 +227,11 @@ async function readCanvas() {
       const middle = context.getImageData(copy.width * 0.75, copy.height * 0.8, 1, 1).data;
       if (middle[0] + middle[1] + middle[2] === 0 && ++tries < 10) return requestAnimationFrame(read);
       const gl = canvas.getContext('webgl2');
-      resolve({ error: gl.getError(), lost: gl.isContextLost(), size: canvas.width + 'x' + canvas.height, image: copy.toDataURL('image/png') });
+      resolve({
+        error: gl.getError(), lost: gl.isContextLost(), size: canvas.width + 'x' + canvas.height,
+        corner: context.getImageData(copy.width - 2, 1, 1, 1).data.join('/'),
+        image: copy.toDataURL('image/png'),
+      });
     };
     requestAnimationFrame(read);
   })`);
@@ -207,14 +241,74 @@ async function readCanvas() {
 /** Checks the 3D picture both as drawn and as shown on the screen. */
 async function checkScene(name) {
   const screen = screenshot(name);
+  await publishImage(`${name}-screen`, screen);
   const canvas = await readCanvas();
+  await publishImage(`${name}-canvas`, canvas.image);
   const [drawn, shown] = [await blackShare(canvas.image), await blackShare(screen)];
   const percent = (share) => `${(share * 100).toFixed(0)}% of the right half black`;
-  check(`${name}: 3D scene is drawn`, drawn < 0.5 && !canvas.lost, `canvas ${canvas.size}, ${percent(drawn)}, GL error ${canvas.error}`);
+  check(`${name}: 3D scene is drawn`, drawn < 0.5 && !canvas.lost, `canvas ${canvas.size}, ${percent(drawn)}, top right ${canvas.corner}, GL error ${canvas.error}`);
   check(`${name}: 3D scene reaches the screen`, shown < 0.5, percent(shown));
-  await publishImage(`${name}-screen`, screen);
-  await publishImage(`${name}-canvas`, canvas.image);
 }
+
+/** The state of the game's own WebGL context. */
+const GAME_CONTEXT = `(() => {
+  const gl = document.getElementById('gl').getContext('webgl2');
+  return 'buffer ' + gl.drawingBufferWidth + 'x' + gl.drawingBufferHeight + ', samples ' + gl.getParameter(gl.SAMPLES)
+    + ', viewport ' + gl.getParameter(gl.VIEWPORT) + ', scissor test ' + (gl.isEnabled(gl.SCISSOR_TEST) ? 'on' : 'off')
+    + ', scissor box ' + gl.getParameter(gl.SCISSOR_BOX);
+})()`;
+
+/**
+ * Paints a full-screen triangle on fresh canvases, a few composited frames each,
+ * to find which set-up this WebView draws in full.
+ */
+const GL_PROBE = `(async () => {
+  const width = innerWidth, height = innerHeight;
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const sources = [
+    '#version 300 es\\nvoid main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }',
+    '#version 300 es\\nprecision mediump float; out vec4 c; void main() { c = vec4(1.0, 0.0, 0.0, 1.0); }',
+  ];
+  const probe = async (name, antialias, presize, smallScissorBox) => {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:60;pointer-events:none';
+    if (presize) Object.assign(canvas, { width, height });
+    const gl = canvas.getContext('webgl2', { antialias });
+    if (!gl) return name + ': no context';
+    if (!presize) Object.assign(canvas, { width, height });
+    const program = gl.createProgram();
+    [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].forEach((type, i) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, sources[i]);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    });
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    if (smallScissorBox) gl.scissor(0, 0, 300, 150);
+    document.body.append(canvas);
+    const pixel = new Uint8Array(4);
+    for (let i = 0; i < 4; i++) {
+      await nextFrame();
+      gl.viewport(0, 0, width, height);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.readPixels(width - 2, height - 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    }
+    const state = pixel[0] === 255 ? 'full' : 'CLIPPED (pixel ' + pixel.join('/') + ', scissor test ' + gl.isEnabled(gl.SCISSOR_TEST) + ')';
+    canvas.remove();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name + ': ' + state;
+  };
+  const lines = [];
+  lines.push(await probe('resized after creation', true, false, false));
+  lines.push(await probe('sized before creation', true, true, false));
+  lines.push(await probe('resized, no antialias', false, false, false));
+  lines.push(await probe('sized before, 300x150 scissor box with test off', true, true, true));
+  lines.push(await probe('resized, 300x150 scissor box with test off', true, false, true));
+  return lines.join('; ');
+})()`;
 
 const frameRate = () => page.eval(`new Promise((resolve) => {
   let frames = 0;
@@ -229,15 +323,17 @@ const frameRate = () => page.eval(`new Promise((resolve) => {
 })`);
 
 async function launch() {
-  const started = shell(`am start -W -n ${ACTIVITY}`);
+  const started = adbWithin(2 * MINUTE, ['shell', `am start -W -n ${ACTIVITY}`]);
   const total = started.match(/TotalTime: (\d+)/)?.[1];
   page = await Page.attach();
-  await page.waitFor(`${screenSelector('menu')} && !document.getElementById('splash')`, 180_000);
+  await page.waitFor(`${screenSelector('menu')} && !document.getElementById('splash')`, 3 * MINUTE);
+  await calibrate();
   return total;
 }
 
 async function relaunch() {
-  page.close();
+  page?.close();
+  page = null;
   shell(`am force-stop ${PACKAGE}`);
   await sleep(2000);
   return launch();
@@ -246,35 +342,54 @@ async function relaunch() {
 const settingValue = (id) => `document.querySelector('[data-id="${id}"]')?.textContent`;
 const speed = () => page.eval(`Number(document.querySelector('.speed b.speed, b.speed')?.textContent ?? 0)`);
 const foreground = () => shell('dumpsys activity activities').split('\n').some((line) => /mResumedActivity|topResumedActivity/.test(line) && line.includes(PACKAGE));
+const versionCode = () => shell(`dumpsys package ${PACKAGE}`).match(/versionCode=(\d+)/)?.[1];
+const debuggable = () => /flags=\[[^\]]*\bDEBUGGABLE\b/i.test(shell(`dumpsys package ${PACKAGE}`));
 
-async function run() {
+/** Runs one part of the test; a failure in it must not hide the results of the others. */
+async function section(name, body, { recover = true } = {}) {
+  if (Date.now() - began > DEADLINE) return check(`${name}: completed`, false, 'skipped, out of time');
+  log(`--- ${name}`);
+  try {
+    await body();
+  } catch (error) {
+    check(`${name}: completed`, false, error.message.slice(0, 300));
+    try { screenshot(`failed-${name}`); } catch (shotError) { log(shotError.message); }
+    if (recover) await relaunch().catch((launchError) => log(`relaunch failed: ${launchError.message}`));
+  }
+}
+
+async function testInstall() {
   // A clean device state: no old install, no full-screen tooltip, no network.
   try { adb('uninstall', PACKAGE); } catch { /* not installed */ }
   shell('settings put secure immersive_mode_confirmations confirmed');
-  try { shell('cmd connectivity airplane-mode enable'); } catch { info.push('airplane mode not available'); }
+  try { shell('cmd connectivity airplane-mode enable'); } catch { note('airplane mode not available'); }
   adb('logcat', '-c');
 
-  check('APK installs', adb('install', apk).includes('Success'));
+  check('APK installs', install(apk).includes('Success'));
   const dump = shell(`dumpsys package ${PACKAGE}`);
   const requested = dump.split('requested permissions:')[1]?.split(/install permissions:|runtime permissions:/)[0]
     .split('\n').map((l) => l.trim().split(':')[0]).filter((l) => l.startsWith('android.permission')) ?? [];
   check('no INTERNET permission', !requested.includes('android.permission.INTERNET'), requested.join(' ') || 'none requested');
-  info.push(`versionName ${dump.match(/versionName=(\S+)/)?.[1]}, versionCode ${dump.match(/versionCode=(\d+)/)?.[1]}`);
+  note(`versionName ${dump.match(/versionName=(\S+)/)?.[1]}, versionCode ${versionCode()}, debuggable ${debuggable()}`);
+}
 
+async function testBoot() {
   const started = Date.now();
   const total = await launch();
   check('boots to the main menu offline', true, `activity ${total} ms, menu after ${((Date.now() - started) / 1000).toFixed(1)} s`);
-  info.push(await page.eval(`navigator.userAgent.match(/Chrome\\/[\\d.]+/)?.[0] + ', viewport ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio`));
-  info.push(await page.eval(`(() => { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'no WebGL2';
+  note(await page.eval(`navigator.userAgent.match(/Chrome\\/[\\d.]+/)?.[0] + ', viewport ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio`));
+  note(await page.eval(`(() => { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'no WebGL2';
     const d = gl.getExtension('WEBGL_debug_renderer_info'); return 'GPU ' + gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER); })()`));
   check('landscape', await page.eval('innerWidth > innerHeight'));
-
   await sleep(5000);
-  info.push(`menu: ${(await frameRate()).toFixed(1)} frames/s`);
+  note(`menu: ${(await frameRate()).toFixed(1)} frames/s`);
+  note(`game context: ${await page.eval(GAME_CONTEXT)}`);
   await checkScene('menu');
+  note(`GL probe: ${await page.eval(GL_PROBE)}`);
+}
 
+async function testRace() {
   // A quick race: drive with a held touch on the accelerator.
-  await calibrate();
   await tap('play');
   await page.waitFor(`!!document.querySelector('#modal .dialog')`, 30_000);
   check('first Play offers the tutorial', await page.eval(`document.querySelector('#modal .dialog h2')?.textContent.length > 0`));
@@ -283,16 +398,18 @@ async function run() {
   check('Skip goes on to the race setup', !(await page.eval(`!!document.querySelector('#modal .dialog')`)));
   screenshot('quick-play');
   await tap('start');
-  await page.waitFor(screenSelector('race'), 180_000);
-  await page.waitFor(`/[1-9]/.test(document.querySelector('.hud-clock .time')?.textContent ?? '')`, 180_000);
+  await page.waitFor(screenSelector('race'), 3 * MINUTE);
+  log('race screen open');
+  await page.waitFor(`/[1-9]/.test(document.querySelector('.hud-clock .time')?.textContent ?? '')`, 3 * MINUTE);
+  log('race clock running');
   const [gx, gy] = await locate('[data-control="gas"]');
-  const hold = new Promise((resolve) => execFile('adb', ['shell', `input swipe ${gx} ${gy} ${gx} ${gy} 8000`], resolve));
+  const hold = new Promise((resolve) => execFile('adb', ['shell', `input swipe ${gx} ${gy} ${gx} ${gy} 8000`], { timeout: MINUTE, killSignal: 'SIGKILL' }, resolve));
   await sleep(6000);
   const driving = await speed();
+  check('holding the accelerator drives the car', driving > 5, `${driving} km/h`);
   await checkScene('race');
   await hold;
-  check('holding the accelerator drives the car', driving > 5, `${driving} km/h`);
-  info.push(`race: ${(await frameRate()).toFixed(1)} frames/s`);
+  note(`race: ${(await frameRate()).toFixed(1)} frames/s`);
 
   shell('input keyevent KEYCODE_BACK');
   await page.waitFor(screenSelector('pause'), 30_000).catch(() => {});
@@ -307,36 +424,44 @@ async function run() {
   check('leaving the app pauses the race', await page.eval(screenSelector('pause')));
   await tap('quit');
   await tap('confirm');
-  await page.waitFor(screenSelector('menu'), 60_000);
+  await page.waitFor(screenSelector('menu'), MINUTE);
   check('quitting returns to the menu', true);
+}
 
+/** The changed value of the setting that the upgrade test looks for. */
+let changed;
+
+async function testSettings() {
   // A changed setting must survive the app being killed.
   await tap('settings');
   await page.waitFor(screenSelector('settings'));
   const before = await page.eval(settingValue('set-mirrorControls'));
   await tap('set-mirrorControls');
-  const after = await page.eval(settingValue('set-mirrorControls'));
+  changed = await page.eval(settingValue('set-mirrorControls'));
   screenshot('settings');
   await sleep(1500);
   await relaunch();
   await tap('settings');
   await page.waitFor(screenSelector('settings'));
   const restored = await page.eval(settingValue('set-mirrorControls'));
-  check('settings survive a restart', before !== after && restored === after, `${before} -> ${after}, after restart ${restored}`);
+  check('settings survive a restart', before !== changed && restored === changed, `${before} -> ${changed}, after restart ${restored}`);
+}
 
-  if (upgradeApk) {
-    page.close();
-    check('upgrade installs over the old version', adb('install', '-r', upgradeApk).includes('Success'));
-    const version = shell(`dumpsys package ${PACKAGE}`).match(/versionCode=(\d+)/)?.[1];
-    await launch();
-    await tap('settings');
-    await page.waitFor(screenSelector('settings'));
-    const kept = await page.eval(settingValue('set-mirrorControls'));
-    check('save data survives the upgrade', kept === after, `versionCode ${version}, setting ${kept}`);
-  }
+async function testUpgrade() {
+  page?.close();
+  page = null;
+  check('upgrade installs over the old version', install('-r', upgradeApk).includes('Success'));
+  const version = versionCode();
+  await launch();
+  await tap('settings');
+  await page.waitFor(screenSelector('settings'));
+  const kept = await page.eval(settingValue('set-mirrorControls'));
+  check('save data survives the upgrade', changed !== undefined && kept === changed, `versionCode ${version}, setting ${kept}`);
+}
 
-  await tap('back');
-  await page.waitFor(screenSelector('menu'));
+async function testExit() {
+  if (await page.eval(screenSelector('settings'))) await tap('back');
+  await page.waitFor(screenSelector('menu'), MINUTE);
   shell('input keyevent KEYCODE_BACK');
   await page.waitFor(`!!document.querySelector('#modal [data-id="confirm"]')`, 30_000);
   check('Back on the menu asks before exiting', foreground());
@@ -345,42 +470,73 @@ async function run() {
   check('Exit closes the game', !foreground());
 }
 
-try {
-  await run();
-} catch (error) {
-  check('test run completed', false, error.message);
-  try { screenshot('failure'); } catch { /* device gone */ }
-} finally {
+async function testRelease() {
   page?.close();
+  page = null;
+  adb('uninstall', PACKAGE);
+  check('release APK installs', install(releaseApk).includes('Success'));
+  check('release build is not debuggable', !debuggable());
+  adbWithin(2 * MINUTE, ['shell', `am start -W -n ${ACTIVITY}`]);
+  // There is no debugger to ask, so allow ample time and look at the screen.
+  await sleep(40_000);
+  const image = screenshot('release-menu');
+  await publishImage('release-menu', image);
+  check('release build stays open', foreground());
+  const share = await blackShare(image);
+  check('release build draws the 3D scene', share < 0.5, `${(share * 100).toFixed(0)}% of the right half black`);
 }
 
-const log = adb('logcat', '-d', '-v', 'brief');
-fs.writeFileSync(path.join(output, 'logcat.txt'), log);
-const crashes = log.split('\n').filter((l) => l.includes('FATAL EXCEPTION') || (l.includes('Fatal signal') && l.includes(PACKAGE)));
-const errors = log.split('\n').filter((l) => /^E\/Capacitor/.test(l) || /Uncaught \(in promise\)|Uncaught [A-Z]\w*Error/.test(l));
-check('no crashes', crashes.length === 0, crashes.slice(0, 3).join(' | '));
-check('no errors logged by the game', errors.length === 0, errors.slice(0, 3).join(' | '));
+let finished = false;
+async function finish() {
+  if (finished) return;
+  finished = true;
+  page?.close();
+  try {
+    const logcat = adbWithin(2 * MINUTE, ['logcat', '-d', '-v', 'brief']);
+    fs.writeFileSync(path.join(output, 'logcat.txt'), logcat);
+    const crashes = logcat.split('\n').filter((l) => l.includes('FATAL EXCEPTION') || (l.includes('Fatal signal') && l.includes(PACKAGE)) || l.includes(`ANR in ${PACKAGE}`));
+    const errors = logcat.split('\n').filter((l) => /^E\/Capacitor/.test(l) || /Uncaught \(in promise\)|Uncaught [A-Z]\w*Error/.test(l));
+    check('no crashes or ANRs', crashes.length === 0, crashes.slice(0, 3).join(' | '));
+    check('no errors logged by the game', errors.length === 0, errors.slice(0, 3).join(' | '));
+  } catch (error) {
+    check('logcat read', false, error.message);
+  }
 
-// One small contact sheet, so that results can be reviewed without the artifacts.
-if (shots.length) {
-  const tiles = await Promise.all(shots.map((file) => sharp(file).resize({ width: 420, height: 236, fit: 'contain', background: '#ff00ff' }).toBuffer()));
-  const sheet = await sharp({ create: { width: 2 * 424, height: Math.ceil(tiles.length / 2) * 240, channels: 3, background: '#ff00ff' } })
-    .composite(tiles.map((input, i) => ({ input, left: (i % 2) * 424, top: Math.floor(i / 2) * 240 })))
-    .png().toBuffer();
-  await publishImage('sheet', sheet);
+  // One small contact sheet, so that results can be reviewed without the artifacts.
+  if (shots.length) {
+    const tiles = await Promise.all(shots.map((file) => sharp(file).resize({ width: 420, height: 236, fit: 'contain', background: '#ff00ff' }).toBuffer()));
+    const sheet = await sharp({ create: { width: 2 * 424, height: Math.ceil(tiles.length / 2) * 240, channels: 3, background: '#ff00ff' } })
+      .composite(tiles.map((input, i) => ({ input, left: (i % 2) * 424, top: Math.floor(i / 2) * 240 })))
+      .png().toBuffer();
+    await publishImage('sheet', sheet);
+  }
+
+  const failed = results.filter((r) => !r.ok);
+  const report = [
+    ...results.map((r) => `${r.ok ? 'PASS' : 'FAIL'} ${r.name}${r.detail ? ` (${r.detail})` : ''}`),
+    ...info,
+    ...[...new Set(pageLog)].slice(0, 12).map((line) => `page ${line.slice(0, 300)}`),
+    `${results.length - failed.length}/${results.length} checks passed`,
+  ];
+  fs.writeFileSync(path.join(output, 'report.txt'), `${report.join('\n')}\n`);
+  log(report.at(-1));
+  if (process.env.GITHUB_ACTIONS) {
+    const escape = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+    console.log(`::${failed.length ? 'error' : 'notice'} title=Device test::${escape(report.join('\n'))}`);
+  }
+  process.exit(failed.length ? 1 : 0);
 }
 
-const failed = results.filter((r) => !r.ok);
-const report = [
-  ...results.map((r) => `${r.ok ? 'PASS' : 'FAIL'} ${r.name}${r.detail ? ` (${r.detail})` : ''}`),
-  ...info,
-  ...[...new Set(pageLog)].slice(0, 12).map((line) => `page ${line.slice(0, 300)}`),
-  `${results.length - failed.length}/${results.length} checks passed`,
-];
-fs.writeFileSync(path.join(output, 'report.txt'), `${report.join('\n')}\n`);
-console.log(report.join('\n'));
-if (process.env.GITHUB_ACTIONS) {
-  const escape = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
-  console.log(`::${failed.length ? 'error' : 'notice'} title=Device test::${escape(report.join('\n'))}`);
-}
-process.exit(failed.length ? 1 : 0);
+setTimeout(() => {
+  check('test run finished in time', false, `stopped after ${WATCHDOG / MINUTE} minutes`);
+  void finish();
+}, WATCHDOG);
+
+await section('install', testInstall, { recover: false });
+await section('boot', testBoot);
+await section('race', testRace);
+await section('settings', testSettings);
+if (upgradeApk) await section('upgrade', testUpgrade);
+await section('exit', testExit);
+if (releaseApk) await section('release', testRelease, { recover: false });
+await finish();

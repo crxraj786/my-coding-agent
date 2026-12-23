@@ -38,6 +38,19 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # Builds signed with the same key can be installed over each other. This is a
+      # test key with the standard Android debug password, not a release key.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: lr-car-racing-3d-test-key-v1
+      - name: Create the test signing key if there is none
+        working-directory: .
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -52,10 +65,16 @@ jobs:
           ./gradlew assembleDebug assembleRelease
           cp app/build/outputs/apk/debug/app-debug.apk ../apk/lr-car-racing-3d-1.0.0-debug.apk
           cp app/build/outputs/apk/release/app-release-unsigned.apk ../apk/lr-car-racing-3d-1.0.0-release-unsigned.apk
+          # The one to put on a phone: a release build, signed with the test key.
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" sign --v4-signing-enabled false --ks ~/.android/debug.keystore \
+            --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+            --out ../apk/lr-car-racing-3d-1.0.0.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs ../apk/lr-car-racing-3d-1.0.0.apk
       - name: Report package details
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for apk in apk/lr-car-racing-3d-1.0.0-*.apk; do
+          for apk in apk/lr-car-racing-3d-1.0.0*.apk; do
             details=$("$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|application-label:|uses-permission)" | cut -c1-200)
             summary="$(basename "$apk") $(du -h "$apk" | cut -f1)%0A$(echo "$details" | sed ':a;N;$!ba;s/\n/%0A/g')"
             echo "::notice title=$(basename "$apk")::$summary"
@@ -93,6 +112,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        # The test ends itself sooner; this leaves time to publish what it saw.
+        timeout-minutes: 32
         with:
           api-level: 34
           target: google_apis
@@ -102,26 +123,57 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           working-directory: lr-car-racing-3d
-          script: node scripts/device-test.mjs apk/lr-car-racing-3d-1.0.0-debug.apk apk/lr-car-racing-3d-upgrade-test.apk
+          script: node scripts/device-test.mjs apk/lr-car-racing-3d-1.0.0-debug.apk apk/lr-car-racing-3d-upgrade-test.apk apk/lr-car-racing-3d-1.0.0.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lr-car-racing-3d-device-test
           path: lr-car-racing-3d/e2e/output/device/
           if-no-files-found: warn
-      # Also published as a check run, readable through the GitHub API.
-      - name: Publish screenshots
+      # Also published as check runs, readable through the GitHub API.
+      - name: Publish the progress log and screenshots
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           shopt -s nullglob
-          for image in lr-car-racing-3d/e2e/output/device/publish/*.jpg; do
-            base64 -w0 "$image" > image.txt
-            gh api "repos/$GITHUB_REPOSITORY/check-runs" \
-              -f name="Emulator screenshot: $(basename "$image" .jpg)" -f head_sha="${{ github.event.pull_request.head.sha || github.sha }}" \
-              -f status=completed -f conclusion=neutral \
-              -f "output[title]=Screenshot from the Android emulator" \
-              -f "output[summary]=Base64-encoded JPEG in the text field." \
-              -F "output[text]=@image.txt" > /dev/null
+          cd lr-car-racing-3d/e2e/output/device/publish || exit 0
+          post() {
+            gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name="$1" -f head_sha="$COMMIT" \
+              -f status=completed -f conclusion=neutral -f "output[title]=$1" \
+              -f "output[summary]=$2" -F "output[text]=@$3" > /dev/null
+          }
+          if [ -f progress.txt ]; then
+            tail -c 60000 progress.txt > ../progress-tail.txt
+            post 'Emulator progress log' 'How far the device test got.' ../progress-tail.txt
+          fi
+          for image in *.jpg; do
+            base64 -w0 "$image" > ../image.txt
+            post "Emulator screenshot: ${image%.jpg}" 'Base64-encoded JPEG in the text field.' ../image.txt
           done
+
+  # Runs only for commits marked [apk].
+  deliver:
+    name: Hand over the installable APK
+    needs: build
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: lr-car-racing-3d-apk
+          path: apk
+      # Downloading an artifact needs a browser sign-in, while a Git blob can be
+      # read through the API. The blob belongs to no branch or commit.
+      - name: Store the APK as a Git blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=apk/lr-car-racing-3d-1.0.0.apk
+          base64 -w0 "$file" | jq -Rs '{content: ., encoding: "base64"}' > blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input blob.json --jq .sha)
+          echo "::notice title=Installable APK::blob $sha, $(stat -c %s "$file") bytes, sha256 $(sha256sum "$file" | cut -d' ' -f1)"
