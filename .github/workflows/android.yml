@@ -6,11 +6,13 @@ on:
     paths:
       - 'lr-car-racing-3d/**'
       - '!lr-car-racing-3d/**.md'
+      - '!lr-car-racing-3d/apk/**'
       - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'lr-car-racing-3d/**'
       - '!lr-car-racing-3d/**.md'
+      - '!lr-car-racing-3d/apk/**'
       - '.github/workflows/android.yml'
 
 concurrency:
