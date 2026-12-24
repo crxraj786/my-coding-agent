@@ -1,7 +1,7 @@
 /** Main menu, race setup, career, settings, how-to and credits. */
 import { CAREER_EVENTS, CHAPTERS, MAX_STARS, type CareerEvent } from '../config/career';
 import { DIFFICULTIES, DIFFICULTY_IDS } from '../config/difficulty';
-import { TRACKS, getTrack } from '../config/tracks';
+import { TRACKS, getTrack, type TrackConfig } from '../config/tracks';
 import { getVehicle } from '../config/vehicles';
 import { formatTime } from '../core/math';
 import { chapterUnlocked, eventUnlocked, totalStars } from '../economy/economy';
@@ -9,12 +9,15 @@ import { QUICK_OPPONENTS, careerConfig, type RaceConfig } from '../race/setup';
 import { computeTimeTargets } from '../race/targets';
 import type { RaceMode } from '../race/director';
 import { defaultSettings, type Settings } from '../save/schema';
-import logoUrl from '../assets/logo.webp';
 import notices from '../assets/third-party-notices.txt?raw';
+import { GAME_NAME, logoMark } from './branding';
 import type { UiContext } from './context';
-import { button, coins, h, icon, stars, type Child } from './dom';
+import { button, coins, h, icon, pips, stars, type ButtonOptions, type Child, type IconName } from './dom';
 import type { Screen } from './screenManager';
 import { loadTrack, trackOutline } from './trackPreview';
+import { carSilhouette } from './vehicleUi';
+
+const TRACK_BLUE: Record<TrackConfig['theme'], string> = { city: '#38b6ff', coastal: '#ff7a3d', desert: '#ffb020', alpine: '#7fd4ff' };
 
 const MODES: Array<{ id: RaceMode; name: string; text: string }> = [
   { id: 'circuit', name: 'Circuit Race', text: `Beat ${QUICK_OPPONENTS} rivals over the laps.` },
@@ -26,7 +29,7 @@ export function header(title: string, context: UiContext, extra: Child = null): 
   return h('header', { class: 'topbar' },
     button('‹ Back', () => context.screens.back(), { class: 'ghost back', sound: 'back', id: 'back' }),
     h('h1', null, title),
-    h('div', { class: 'topbar-extra' }, extra, coins(context.save.data.coins)),
+    h('div', { class: 'topbar-extra' }, extra, coins(context.save.data.coins), logoMark('brand-header')),
   );
 }
 
@@ -35,25 +38,26 @@ export function mainMenu(context: UiContext): Screen {
   const render = () => {
     const data = context.save.data;
     const car = getVehicle(data.selectedCar);
+    const item = (name: IconName, label: string, press: () => void, options: ButtonOptions) =>
+      button([icon(name), h('span', null, label)], press, { ...options, class: `menu-item ${options.class ?? ''}`.trim() });
     element.replaceChildren(
       h('div', { class: 'menu-left' },
-        h('img', { class: 'menu-logo', src: logoUrl, alt: 'LR Car Racing 3D' }),
+        logoMark('menu-logo'),
+        h('span', { class: 'menu-name' }, GAME_NAME),
         h('nav', { class: 'menu-buttons' },
-          button('Play', () => context.openPlay(), { class: 'primary big', id: 'play' }),
-          button('Career', () => context.openCareer(), { id: 'career' }),
-          button('Garage', () => context.openGarage(), { id: 'garage' }),
-          h('div', { class: 'menu-row' },
-            button('Settings', () => context.openSettings(false), { id: 'settings' }),
-            button('How to play', () => context.openHowTo(), { id: 'howto' }),
-            context.exitApp ? button('Exit', () => context.exitApp?.(), { class: 'ghost', sound: 'back' }) : null,
-          ),
+          button([icon('flag'), h('span', null, 'Play'), h('i', { class: 'chev' })], () => context.openPlay(), { class: 'primary big play', id: 'play' }),
+          item('trophy', 'Career', () => context.openCareer(), { id: 'career' }),
+          item('car', 'Garage', () => context.openGarage(), { id: 'garage' }),
+          item('gear', 'Settings', () => context.openSettings(false), { id: 'settings' }),
+          item('help', 'How to play', () => context.openHowTo(), { id: 'howto' }),
+          context.exitApp ? button('Exit', () => context.exitApp?.(), { class: 'ghost exit', sound: 'back' }) : null,
         ),
       ),
       h('div', { class: 'menu-top' },
         h('span', { class: 'chip' }, h('i', { class: 'star on' }, '★'), `${totalStars(data)}/${MAX_STARS}`),
         h('span', { class: 'chip' }, coins(data.coins)),
       ),
-      h('div', { class: 'menu-car' }, h('strong', null, car.name), h('span', null, car.vehicleClass)),
+      h('div', { class: 'menu-car' }, carSilhouette(), h('strong', null, car.name), h('span', null, car.vehicleClass)),
       h('div', { class: 'menu-version' }, `v${context.version} · offline · no ads`),
     );
   };
@@ -92,16 +96,21 @@ export function playScreen(context: UiContext): Screen {
       h('div', { class: 'track-row' }, TRACKS.map((t) => {
         const track = loadTrack(t.id);
         const best = data.bestLaps[t.id];
+        const selected = t.id === choice.trackId;
+        const outline = trackOutline(t.id, 104, 64, selected ? '#ffffff' : '#c9d2de');
         return button([
-          trackOutline(t.id, 104, 64),
+          h('span', { class: 'track-thumb', style: `--accent:${TRACK_BLUE[t.theme]}` }, outline, h('i', { class: 'track-sheen' })),
           h('strong', null, t.name),
           h('small', null, t.environment),
-          h('small', null, `${'◆'.repeat(t.difficulty)}${'◇'.repeat(3 - t.difficulty)} · ${(track.length / 1000).toFixed(1)} km`),
+          h('small', { class: 'track-facts' }, pips(t.difficulty), ` · ${(track.length / 1000).toFixed(1)} km`),
           h('small', { class: 'best' }, best ? `Best lap ${formatTime(best)}` : 'No lap yet'),
         ], () => {
+          if (choice.trackId === t.id) return;
           choice.trackId = t.id;
+          // The new highlight animates in on the freshly built cards.
           render();
-        }, { class: `card track ${t.id === choice.trackId ? 'selected' : ''}`, id: `track-${t.id}` });
+          element.querySelector(`[data-id="track-${t.id}"]`)?.classList.add('just-picked');
+        }, { class: `card track ${selected ? 'selected' : ''}`, id: `track-${t.id}` });
       })),
     );
     element.replaceChildren(

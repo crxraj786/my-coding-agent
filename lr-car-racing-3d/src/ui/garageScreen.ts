@@ -2,15 +2,16 @@
 import { COSMETICS, PAINTS, type CosmeticSlot } from '../config/cosmetics';
 import { MAX_UPGRADE_LEVEL, UPGRADES, emptyUpgrades, upgradeCost, type UpgradeDefinition, type UpgradeLevels } from '../config/upgrades';
 import { VEHICLES, getVehicle, type VehicleId } from '../config/vehicles';
-import { clamp } from '../core/math';
 import { buyCar, buyUpgrade, fitCosmetic, ownsCosmetic, selectCar, totalStars, type Purchase } from '../economy/economy';
 import type { Showroom } from '../render/showroom';
 import { newCarSave } from '../save/schema';
 import { buildSpec, computeStats, type VehicleStats } from '../vehicle/spec';
+import { logoMark } from './branding';
 import type { UiContext } from './context';
 import { button, coins, h, icon, uiHooks, type Child } from './dom';
 import { header } from './menuScreens';
 import type { Screen } from './screenManager';
+import { carSilhouette, fillBar, paintColor } from './vehicleUi';
 
 type Tab = 'stats' | 'upgrades' | CosmeticSlot;
 
@@ -53,6 +54,7 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
   let viewing: VehicleId = context.save.data.selectedCar;
   let tab: Tab = 'stats';
   let preview: Partial<Record<CosmeticSlot, string>> = {};
+  let shownCar: VehicleId | null = null;
 
   const fitted = () => context.save.data.cars[viewing] ?? newCarSave(viewing);
 
@@ -63,6 +65,13 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
       body: car.body, paint: preview.paint ?? owned.paint, decal: preview.decal ?? owned.decal,
       wheel: preview.wheel ?? owned.wheel, spoiler: preview.spoiler ?? owned.spoiler, number: 7,
     });
+    // Changing to another car fades the stage's light pulse in; the car itself simply appears.
+    if (shownCar !== viewing) {
+      shownCar = viewing;
+      element.querySelector('.garage-stage')?.classList.remove('switching');
+      void element.offsetWidth;
+      element.querySelector('.garage-stage')?.classList.add('switching');
+    }
   };
 
   /** Applies a purchase result, or explains why nothing was charged. */
@@ -122,8 +131,9 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
     return [
       h('p', { class: 'muted' }, getVehicle(viewing).description),
       STATS.map((s) => {
-        const fill = clamp((stats[s.key] - s.range[0]) / (s.range[1] - s.range[0]), 0.04, 1);
-        return h('div', { class: 'stat' }, h('span', null, s.name), h('b', null, s.format(stats[s.key])), h('i', { style: `--fill:${fill}` }));
+        const bar = h('i');
+        fillBar(bar, (stats[s.key] - s.range[0]) / (s.range[1] - s.range[0]));
+        return h('div', { class: 'stat' }, h('span', null, s.name), h('b', null, s.format(stats[s.key])), bar);
       }),
     ];
   };
@@ -203,6 +213,11 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
     }
   };
 
+  /**
+   * The area the car is drawn in. Dragging turns the car; pinching or the wheel zooms. The car
+   * itself is drawn by the renderer, so the same area also carries the brief light pulse of a car
+   * switch (class `switching`) that softens the change.
+   */
   const stage = () => {
     const pointers = new Map<number, { x: number; y: number }>();
     const spread = () => {
@@ -227,30 +242,40 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
       onPointerup: release,
       onPointercancel: release,
       onWheel: (e: WheelEvent) => showroom.zoom(e.deltaY * 0.006),
-    });
+      // The brand sits in the top corner of the car as one compact badge, inside the stage, so it
+      // takes no room in the screen's grid and never swallows a drag.
+    }, h('div', { class: 'garage-brand' }, h('span', { class: 'garage-name' }, 'LR Garage'), logoMark('garage-logo')));
   };
-
-  const stageElement = stage();
 
   const render = () => {
     const data = context.save.data;
     const car = getVehicle(viewing);
     const scroll = element.querySelector('.panel-body')?.scrollTop ?? 0;
     const body = h('div', { class: 'panel-body' }, tab === 'stats' ? statsPanel() : tab === 'upgrades' ? upgradePanel() : cosmeticPanel(tab));
+    const stageElement = stage();
     element.replaceChildren(
       header('Garage', context),
+      // The brand sits in the top corner of the car stage as one compact badge.
+      stageElement,
       h('nav', { class: 'garage-cars' }, VEHICLES.map((v) => {
+        const locked = totalStars(data) < v.unlockStars && !data.cars[v.id];
         const status: Child = data.selectedCar === v.id ? '✓ Selected' : data.cars[v.id] ? 'Owned'
-          : totalStars(data) < v.unlockStars ? [icon('lock'), ` ${v.unlockStars} ★`] : coins(v.price);
-        return button([h('strong', null, v.name), h('small', null, v.vehicleClass), h('small', { class: 'status' }, status)], () => {
+          : locked ? [icon('lock'), ` ${v.unlockStars} ★`] : coins(v.price);
+        const look = data.cars[v.id] ?? newCarSave(v.id);
+        return button([
+          carSilhouette(locked ? '#56627a' : paintColor(look.paint)),
+          h('strong', null, v.name), h('small', null, v.vehicleClass), h('small', { class: 'status' }, status),
+        ], () => {
           viewing = v.id;
           preview = {};
           showCar();
           render();
-        }, { class: v.id === viewing ? 'selected' : '', id: `car-${v.id}` });
+        }, { class: `${v.id === viewing ? 'selected' : ''} ${locked ? 'locked' : ''}`.trim(), id: `car-${v.id}` });
       })),
       stageElement,
-      h('div', { class: 'garage-plate' }, h('h2', null, car.name), h('p', null, car.vehicleClass), action()),
+      h('div', { class: 'garage-plate' },
+        h('div', { class: 'garage-car' }, h('h2', null, car.name), h('p', null, car.vehicleClass)),
+        action()),
       h('aside', { class: 'garage-panel panel' },
         h('div', { class: 'tabs' }, TABS.map(([id, name]) =>
           button(name, () => {
@@ -273,5 +298,6 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
       showCar();
       render();
     },
+    onClose: () => element.classList.remove('switching'),
   };
 }

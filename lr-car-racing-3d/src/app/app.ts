@@ -5,6 +5,7 @@ import { AudioManager } from '../audio/audioManager';
 import { getVehicle } from '../config/vehicles';
 import { InputController } from '../input/inputController';
 import { careerConfig, tutorialConfig, type RaceConfig } from '../race/setup';
+import { reducedMotion } from '../ui/anim';
 import { detectTier, resolveQuality } from '../render/quality';
 import { Renderer } from '../render/renderer';
 import { Showroom } from '../render/showroom';
@@ -19,16 +20,47 @@ import {
 } from '../ui/menuScreens';
 import { loadingScreen, pauseScreen, resultsScreen } from '../ui/raceScreens';
 import { ScreenManager } from '../ui/screenManager';
+import { introScreen, introSeen } from '../ui/introScreen';
 import { Diagnostics } from './diagnostics';
 import { RaceSession, type RaceOutcome, type SessionCallbacks } from './raceSession';
+
+/** The weights the interface is set in. These are the files main.ts imports. */
+function loadUiFonts(): void {
+  if (!document.fonts) return;
+  const display = "'Rajdhani', 'Barlow', system-ui, sans-serif";
+  const body = "'Barlow', system-ui, sans-serif";
+  for (const font of [`600 16px ${display}`, `700 16px ${display}`, `400 16px ${body}`, `600 16px ${body}`]) {
+    document.fonts.load(font, 'LR Car Racing 3D').catch(() => undefined);
+  }
+}
 
 /** Lets the browser paint before the next heavy loading step. */
 const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => window.setTimeout(resolve, 0)));
 
 const element = (id: string) => document.getElementById(id)!;
 
+/** Minimum time the start-up splash stays up, so it never flashes for a single frame. */
+const SPLASH_MIN_MS = 900;
+const SPLASH_FADE_MS = 400;
+const FADE_OUT_MS = 180;
+/** Where the showroom car sits behind the main menu: fractions of the viewport, and the width it has. */
+const MENU_FRAMING_X = 0.69;
+const MENU_FRAMING_Y = 0.57;
+const MENU_FRAMING_ROOM = 0.6;
+
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+function removeSplash(): void {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  splash.classList.add('done');
+  window.setTimeout(() => splash.remove(), 420);
+}
+
 export class App implements UiContext {
-  readonly screens = new ScreenManager(element('ui'), element('modal'), element('toast'));
+  readonly screens = new ScreenManager(element('ui'), element('modal'), element('toast'), {
+    onChange: (id) => this.screenShown(id),
+  });
   readonly deviceTier = detectTier();
   readonly version = __APP_VERSION__;
   readonly exitApp: (() => void) | null;
@@ -38,8 +70,26 @@ export class App implements UiContext {
   private readonly showroom: Showroom;
   private session: RaceSession | null = null;
   private loading = false;
+  /** True while the start-up splash still covers the screen, so the 3D scene need not be drawn. */
+  private covered = false;
+
+  /**
+   * Lets the 3D scene be drawn and draws its first frame, behind whatever is covering it.
+   * The player's car is built first, so that first picture is of the car and not of an empty
+   * turntable, and so the menu has nothing expensive left to do once it appears.
+   */
+  private revealScene(): void {
+    this.covered = false;
+    if (this.renderer.contextLost) return;
+    this.showSelectedCar();
+    this.showroom.setFraming(MENU_FRAMING_X, MENU_FRAMING_Y, MENU_FRAMING_ROOM);
+    this.showroom.update(1 / 60);
+    this.showroom.render();
+  }
   private last = performance.now();
   private menuClock = 0;
+  /** Puts the showroom camera back after the launch intro, while it is playing. */
+  private endIntroCamera: (() => void) | null = null;
 
   private constructor(private readonly renderer: Renderer, readonly save: SaveManager) {
     this.showroom = new Showroom(renderer);
@@ -60,26 +110,59 @@ export class App implements UiContext {
       else if (action === 'reset') this.session?.reset();
       else this.session?.toggleCamera();
     };
-    this.screens.onChange = (id) => {
-      this.diagnostics.log('screen', id);
-      if (id === 'menu') {
-        this.showSelectedCar();
-        this.showroom.setFraming(0.69, 0.57, 0.6);
-      }
-    };
     this.listen();
   }
 
   static async start(): Promise<App> {
+    const boot = performance.now();
     const save = await SaveManager.load(createStore());
     const canvas = element('gl') as HTMLCanvasElement;
     const renderer = new Renderer(canvas, resolveQuality(save.data.settings.quality));
+    // The UI fonts are requested (they are part of the build) and loaded while the 3D scene is prepared.
+    // The first screen then waits for them behind the start-up splash, so text never changes style on screen.
+    loadUiFonts();
     await document.fonts?.ready;
     const app = new App(renderer, save);
+    // The first screen appears once the splash has had a moment to be seen, so nothing flashes in between.
+    // While the splash still covers the screen the 3D scene is not drawn: nobody can see it, and on
+    // a slow device those frames would hold the first screen back for several seconds.
+    app.covered = true;
+    const gate = wait(Math.max(0, SPLASH_MIN_MS - (performance.now() - boot))).then(() => {
+      // The first picture is drawn while the splash is still up, so the canvas is never seen empty
+      // between the splash and the first screen.
+      app.revealScene();
+      removeSplash();
+      return wait(SPLASH_FADE_MS);
+    });
+    app.screens.holdFirstScreen(gate);
     app.openMenu();
+    app.applyTier();
+    // Cinematic intro only in shipped (production) builds; tests and development stay deterministic.
+    if (import.meta.env.PROD && !introSeen()) app.playIntro();
     requestAnimationFrame(app.tick);
-    if (save.notice) void app.screens.confirm({ title: 'Save data', body: save.notice, cancel: null });
+    void gate.then(() => {
+      if (save.notice) void app.screens.confirm({ title: 'Save data', body: save.notice, cancel: null });
+    });
     return app;
+  }
+
+  /** First launch of a build: the cinematic logo reveal. Presentation only. */
+  private playIntro(): void {
+    if (this.endIntroCamera) return;
+    this.endIntroCamera = this.showroom.beginIntro();
+    const finish = () => {
+      this.endIntroCamera?.();
+      this.endIntroCamera = null;
+    };
+    this.screens.push(introScreen(this, finish));
+  }
+
+  private screenShown(id: string): void {
+    this.diagnostics.log('screen', id);
+    if (id === 'menu') {
+      this.showSelectedCar();
+      this.showroom.setFraming(MENU_FRAMING_X, MENU_FRAMING_Y, MENU_FRAMING_ROOM);
+    }
   }
 
   private listen(): void {
@@ -94,7 +177,7 @@ export class App implements UiContext {
       this.renderer.resize(window.innerWidth, window.innerHeight);
       // Redraw at once; the menu and a paused race do not draw every frame.
       if (this.session) this.session.redraw();
-      else this.showroom.render();
+      else if (!this.covered) this.showroom.render();
     });
     const background = (hidden: boolean) => {
       this.audio.setHidden(hidden);
@@ -141,14 +224,19 @@ export class App implements UiContext {
   }
 
   openMenu(): void {
-    this.endSession();
-    this.audio.setMusic('menu');
-    this.screens.show(mainMenu(this));
+    const fade = this.screens.current?.id === 'results';
+    const leave = () => {
+      this.endSession();
+      this.audio.setMusic('menu');
+      this.screens.show(mainMenu(this));
+    };
+    if (fade) this.screens.transition(leave);
+    else leave();
   }
 
   openPlay(): void {
     if (this.save.data.tutorialDone) {
-      this.screens.push(playScreen(this));
+      this.screens.transition(() => this.screens.push(playScreen(this)));
       return;
     }
     void this.screens.confirm({
@@ -198,6 +286,13 @@ export class App implements UiContext {
     // A running race keeps its graphics preset until it is restarted.
     if (this.session) this.session.applySettings();
     else if (resolveQuality(settings.quality).tier !== this.renderer.profile.tier) this.renderer.setQuality(resolveQuality(settings.quality));
+    this.applyTier();
+  }
+
+  /** Surfaces the active quality tier to CSS so heavy flourishes can be scaled down. */
+  private applyTier(): void {
+    const ui = document.getElementById('ui');
+    if (ui) ui.dataset.tier = this.renderer.profile.tier;
   }
 
   async resetProgress(): Promise<void> {
@@ -210,7 +305,9 @@ export class App implements UiContext {
   // ---- racing ----
 
   startRace(config: RaceConfig): void {
-    void this.loadRace(config);
+    // A second tap while a race is already on its way is ignored.
+    if (this.loading || this.screens.visibleId === 'loading') return;
+    this.screens.transition(() => void this.loadRace(config));
   }
 
   private async loadRace(config: RaceConfig): Promise<void> {
@@ -235,6 +332,11 @@ export class App implements UiContext {
         await nextPaint();
       });
       this.screens.show(this.session.screen);
+      // The grid settles into view once the race screen is up. Camera and HUD fades only.
+      if (!reducedMotion()) {
+        this.session.hud.intro(FADE_OUT_MS + 100);
+        this.session.settleCamera(1.6);
+      }
       this.session.begin();
       this.last = performance.now();
       this.loading = false;
@@ -345,10 +447,13 @@ export class App implements UiContext {
         this.renderer.adapt(dt);
         this.session.frame(dt);
       }
-    } else if (screen === 'menu' || screen === 'garage') {
+    } else if ((screen === 'menu' || screen === 'garage' || screen === 'intro') && !this.covered) {
       this.menuClock += dt;
       // The idle menu does not need 60 frames a second.
       if (screen === 'menu' && this.menuClock < 1 / 31) return;
+      // A frozen canvas (context lost, or nothing to see behind a solid screen) needs no redraws.
+      if (this.renderer.contextLost) return;
+      if (screen === 'menu' && this.showroom.settled) return;
       this.showroom.update(this.menuClock);
       this.showroom.render();
       this.menuClock = 0;

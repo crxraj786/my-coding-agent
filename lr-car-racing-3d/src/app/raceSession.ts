@@ -65,6 +65,7 @@ export class RaceSession {
   private settled = false;
   private stuckTime = 0;
   private readonly right = new THREE.Vector3();
+  private cancelSettle: (() => void) | null = null;
 
   private constructor(
     readonly config: RaceConfig,
@@ -114,11 +115,23 @@ export class RaceSession {
   /** Starts sound and input; the countdown runs from the first frame. */
   begin(): void {
     const { audio } = this.deps;
+    this.endSettle();
     audio.startRace(getVehicle(this.sim.setups[this.sim.playerIndex]!.carId).engine.pitch);
     audio.setMusic('race');
     this.paused = false;
     this.deps.input.enabled = true;
     this.deps.diagnostics.log('race:countdown', `${this.config.trackId} ${this.config.mode}`);
+  }
+
+  /** Start-of-race camera flourish. Presentation only; never affects the countdown. */
+  settleCamera(seconds: number): void {
+    this.endSettle();
+    this.cancelSettle = this.view.startSettle(seconds);
+  }
+
+  private endSettle(): void {
+    this.cancelSettle?.();
+    this.cancelSettle = null;
   }
 
   applySettings(): void {
@@ -224,6 +237,7 @@ export class RaceSession {
           audio.cue('count');
           break;
         case 'go':
+          this.endSettle();
           this.hud.countdown('GO');
           audio.cue('go');
           diagnostics.log('race:racing');

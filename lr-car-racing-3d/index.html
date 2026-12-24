@@ -9,20 +9,39 @@
     <link rel="icon" href="data:," />
     <style>
       html, body { margin: 0; height: 100%; background: #07090e; }
-      #splash { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #07090e; color: #c9d2de; font: 15px system-ui, sans-serif; text-align: center; padding: 16px; transition: opacity 0.4s; }
-      #splash img { width: min(62vh, 70vw); height: auto; border-radius: 16px; }
-      #splash .bar { width: 180px; height: 4px; border-radius: 2px; background: #1c2333; overflow: hidden; }
-      #splash .bar::after { content: ''; display: block; width: 40%; height: 100%; background: #e11d2e; animation: load 0.9s ease-in-out infinite alternate; }
+      /* The first frame the player sees. It is written here, inline, so it paints before any script
+         runs; it follows the same graphite / silver / red / blue palette as the game itself. */
+      #splash { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #c9d2de; font: 15px system-ui, sans-serif; text-align: center; padding: 16px; transition: opacity 0.4s;
+        background:
+          radial-gradient(900px 480px at 82% -14%, rgba(39, 168, 255, 0.16) 0%, rgba(7, 9, 14, 0) 62%),
+          radial-gradient(760px 420px at 12% 112%, rgba(225, 29, 46, 0.16) 0%, rgba(7, 9, 14, 0) 60%),
+          linear-gradient(180deg, #0c1018 0%, #07090e 100%); }
+      #splash .mark { position: relative; display: block; }
+      /* 1:1 and never cropped or stretched: the logo keeps its own aspect ratio in every orientation. */
+      #splash img { display: block; width: min(50vh, 58vw); height: auto; border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(201, 210, 222, 0.14), 0 0 34px rgba(39, 168, 255, 0.14); }
+      #splash .name { margin: 2px 0 0; font: 700 clamp(15px, 3.4vh, 24px) system-ui, sans-serif; letter-spacing: 0.3em; text-indent: 0.3em; text-transform: uppercase; color: #e8edf5; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); }
+      #splash .rule { display: flex; align-items: center; gap: 6px; width: min(38vw, 220px); }
+      #splash .rule::before, #splash .rule::after { content: ''; flex: 1; height: 2px; border-radius: 2px; }
+      #splash .rule::before { background: linear-gradient(90deg, rgba(225, 29, 46, 0) 0%, #e11d2e 100%); }
+      #splash .rule::after { background: linear-gradient(90deg, #27a8ff 0%, rgba(39, 168, 255, 0) 100%); }
+      #splash .rule i { display: block; width: 6px; height: 6px; transform: rotate(45deg); background: #e8edf5; border-radius: 1px; box-shadow: 0 0 10px rgba(232, 237, 245, 0.6); }
+      #splash .bar { width: min(34vw, 200px); height: 4px; border-radius: 2px; background: #1c2333; overflow: hidden; }
+      #splash .bar::after { content: ''; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, #e11d2e, #ff5162); animation: load 0.9s ease-in-out infinite alternate; }
+      #splash .note { margin: 0; font: 600 11px system-ui, sans-serif; letter-spacing: 0.22em; text-indent: 0.22em; text-transform: uppercase; color: #8d99ab; }
       #splash.done { opacity: 0; pointer-events: none; }
       #splash.failed .bar { display: none; }
+      #splash.failed .note { color: #ffb3bb; letter-spacing: 0.04em; text-indent: 0; text-transform: none; font-size: 13px; max-width: 46ch; }
       @keyframes load { from { transform: translateX(0); } to { transform: translateX(150%); } }
+      @media (prefers-reduced-motion: reduce) { #splash .bar::after { animation: none; width: 100%; } }
     </style>
   </head>
   <body>
-    <div id="splash">
-      <img src="/src/assets/logo.webp" alt="LR Car Racing 3D" width="600" height="600" />
+    <div id="splash" role="status" aria-label="LR Car Racing 3D is loading">
+      <span class="mark"><img src="/src/assets/logo.webp" alt="LR Car Racing 3D" width="600" height="600" /></span>
+      <p class="name">LR Car Racing 3D</p>
+      <span class="rule" aria-hidden="true"><i></i></span>
       <div class="bar"></div>
-      <p>Loading…</p>
+      <p class="note">Loading</p>
     </div>
     <canvas id="gl" aria-hidden="true"></canvas>
     <div id="ui"></div>

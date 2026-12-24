@@ -22,6 +22,10 @@ interface CarView {
   smokeClock: number;
 }
 
+/** Metres the start-of-race camera settle starts from. */
+const SETTLE_BACK = 2.6;
+const SETTLE_LIFT = 1.1;
+
 const DUST: Record<string, number> = { grass: 0x8c8660, sand: 0xd8b57a, dirt: 0x8a6f55, concrete: 0x9a9ca0 };
 
 export class RaceView {
@@ -36,6 +40,9 @@ export class RaceView {
   private readonly target: CameraTarget = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, u: 0, trackIndex: 0, nitro: false };
   private readonly focus = new THREE.Vector3();
   private time = 0;
+  /** Time left in the start-of-race camera settle, or 0 when there is none. */
+  private settle = 0;
+  private settleSeconds = 1;
   speedEffects = true;
 
   private constructor(
@@ -102,6 +109,19 @@ export class RaceView {
     for (const car of this.cars) car.roll = car.pitch = car.spin = 0;
     this.update(1, 0, []);
     this.rig.snap(this.cameraTarget(1));
+  }
+
+  /**
+   * Start-of-race flourish: for a moment the camera sits a little further back
+   * and higher than the chase rig puts it, and eases down to exactly that pose.
+   * Camera transform only. Returns the function that ends it early.
+   */
+  startSettle(seconds = 1.6): () => void {
+    this.settleSeconds = Math.max(0.01, seconds);
+    this.settle = this.settleSeconds;
+    return () => {
+      this.settle = 0;
+    };
   }
 
   applySettings(settings: Settings): void {
@@ -229,6 +249,14 @@ export class RaceView {
     this.sim.vehicles.forEach((vehicle, i) => this.updateCar(i, vehicle, this.cars[i]!, alpha, dt));
     const target = this.cameraTarget(alpha);
     this.rig.update(target, dt);
+    if (this.settle > 0) {
+      // Blend an extra offset onto the rig's own pose; at zero it is exactly the rig's pose.
+      this.settle = Math.max(0, this.settle - dt);
+      const w = (this.settle / this.settleSeconds) ** 3;
+      const camera = this.rig.camera;
+      camera.translateZ(SETTLE_BACK * w);
+      camera.position.y += SETTLE_LIFT * w;
+    }
     const player = this.sim.player;
     const fast = clamp((player.speed - 38) / 30, 0, 1);
     this.speedLines.update(this.speedEffects ? Math.max(fast * 0.6, player.nitroActive ? 1 : 0) : 0, Math.max(40, player.speed), dt);

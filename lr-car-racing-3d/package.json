@@ -17,7 +17,9 @@
     "e2e": "npm run build:e2e && node e2e/smoke.mjs",
     "icons": "node scripts/make-icons.mjs",
     "notices": "node scripts/make-notices.mjs",
-    "android:sync": "npm run build && cap sync android"
+    "android:sync": "npm run build && cap sync android",
+    "test:presentation": "node e2e/presentation.mjs",
+    "check": "npm run typecheck && npm test && npm run build && npm run build:e2e"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
