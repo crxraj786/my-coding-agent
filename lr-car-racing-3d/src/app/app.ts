@@ -452,8 +452,9 @@ export class App implements UiContext {
       // The idle menu does not need 60 frames a second.
       if (screen === 'menu' && this.menuClock < 1 / 31) return;
       // A frozen canvas (context lost, or nothing to see behind a solid screen) needs no redraws.
+      // The showroom always keeps drawing: the car turns slowly and continuously on the menu, and a
+      // canvas that stops being drawn reads back as empty on Android.
       if (this.renderer.contextLost) return;
-      if (screen === 'menu' && this.showroom.settled) return;
       this.showroom.update(this.menuClock);
       this.showroom.render();
       this.menuClock = 0;

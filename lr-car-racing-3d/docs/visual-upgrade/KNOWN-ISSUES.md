@@ -37,17 +37,22 @@ that and were fixed (the countdown, the start banner and the intro logo/hint/Ski
 
 This is recorded because future changes can reintroduce the problem.
 
-## 3. Device coverage (open, requires hardware)
+## 3. Device coverage (emulators done, physical handset still required)
 
-All automated checks ran in Chromium on this Linux machine with a software renderer, at 844×390,
-640×360, 932×430 and one portrait/rotation sweep. **No physical Android device was used for this
-upgrade pass.** PRD v1.1 §8 says Android 10–16 compatibility may only be claimed after representative
-device or emulator tests. The earlier 1.0.0 APK passed CI on two Android emulators (26/26, run
-51385231286), but that build predates this upgrade.
+Local automated checks ran in Chromium on this Linux machine with a software renderer, at 844×390,
+640×360, 932×430 and one portrait/rotation sweep.
 
-Required before publishing this upgrade: install the built APK on at least one real phone, cold and warm
-launch, play a Quick Race and a Career event, background and resume, rotate, and check the intro, the
-countdown and the results reveal.
+**The upgraded APK was additionally installed and driven on two real Android emulators in CI** —
+API 34 and API 36, Pixel 2 profile, 4 cores, ANGLE on SwiftShader — by the repository's own
+`scripts/device-test.mjs`. That run is what found bug 3 (25/26 on both emulators); after the fix both
+emulators pass 26/26. See `TEST-EVIDENCE.md`.
+
+Still not done: **no physical Android handset was used.** PRD v1.1 §8 says Android 10–16 compatibility may
+only be claimed after representative device or emulator tests. The emulator matrix covers API 34 and 36
+with software rendering; a real phone has a real GPU, different safe-area insets and different memory
+pressure. Before publishing, install the APK on at least one real handset, cold and warm launch, play a
+Quick Race and a Career event, background and resume, rotate, and check the intro, the countdown and the
+results reveal.
 
 ## 4. No permanent logo in the racing HUD (deliberate, Low)
 

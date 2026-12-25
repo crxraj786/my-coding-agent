@@ -37,8 +37,8 @@ supplied reference boards (see `REFERENCE-NOTES.md`).
 * `src/main.ts` — the splash is now removed by the app at the moment the first real screen is drawn,
   instead of on a fixed timer, so there is no blank gap and no flash between the two.
 
-**Bugs found and fixed here during verification** (both were real, both reproduced and then
-regression-tested):
+**Bugs found and fixed during verification** (all real, all reproduced and then regression-tested —
+the fourth was caught by the Android emulator in CI, not by the local browser tests):
 
 1. *Tapping to skip the intro also pressed the menu button underneath it.* The skip was handled on
    `pointerdown`, which replaced the screen before the browser dispatched the `click` for the same
@@ -50,6 +50,19 @@ regression-tested):
    held them at `opacity: 0` for the whole intro. Skip and the hint are now visible from the first
    frame, and the logo's finished state is enforced by a 2.3 s timer (`.revealed`) as well as by the
    animation, so the logo can never stay hidden.
+3. *The menu car froze and the WebGL canvas stopped being drawn.* A "the menu is idle, stop redrawing
+   it" shortcut was added in this pass (`showroom.settled`). It was wrong twice over: the showroom car is
+   *always* turning slowly on the menu (`yaw += 0.22 * dt`, behaviour that pre-dates this upgrade), and
+   `idle` starts at 10, so the shortcut fired almost immediately. The car stopped rotating — against
+   PRD v1.1 §3, which requires the idle rotation to be slow **and continuous** — and because the canvas
+   was never redrawn again, Android read it back as fully black. **This was caught by the Android emulator
+   test in CI** (25/26 on API 34 and API 36, the single failure being "menu: 3D scene is drawn, 100% of
+   the right half black"). The shortcut was removed and the menu draws every frame again, exactly as
+   before the upgrade. Verified locally by replaying the emulator's own canvas read-back on an idle menu:
+   0 % black at 0.5 s, 2 s, 3 s, 4 s and 5 s, with the car measured turning 0.15–0.18 rad every 1.5 s.
+4. *The WebGL-failure message would have overwritten the game name** on the splash, because the rebuilt
+   splash has two paragraphs and the message was written into the first one. Found by reviewing the
+   change, fixed before release.
 
 ## 3. Main menu — premium showroom feel
 

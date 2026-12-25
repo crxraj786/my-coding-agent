@@ -30,8 +30,6 @@ export class Showroom {
   private room = 1;
   /** Seconds spent in the intro camera move, or null when there is none. */
   private introTime: number | null = null;
-  /** True once a still picture has been drawn, so the menu can skip redrawing it. */
-  private stillDrawn = false;
 
   constructor(private readonly renderer: Renderer) {
     this.restoreReflections();
@@ -122,17 +120,10 @@ export class Showroom {
     this.pitch = 0.17;
     this.idle = 0;
     this.velocity = 0;
-    this.stillDrawn = false;
     return () => {
       this.introTime = null;
       this.pitch = 0.2;
-      this.stillDrawn = false;
     };
-  }
-
-  /** True when another frame would look exactly like the last one. */
-  get settled(): boolean {
-    return this.introTime === null && this.idle > 2.5 && Math.abs(this.velocity) < 0.0005 && this.carKey !== '' && this.stillDrawn;
   }
 
   rotate(dx: number, dy: number): void {
@@ -184,6 +175,5 @@ export class Showroom {
   render(): void {
     this.renderer.gl.toneMappingExposure = 1.05;
     this.renderer.render(this.scene, this.camera);
-    this.stillDrawn = this.introTime === null && this.idle > 2.5 && Math.abs(this.velocity) < 0.0005;
   }
 }
