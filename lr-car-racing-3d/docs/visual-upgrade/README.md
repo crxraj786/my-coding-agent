@@ -6,7 +6,7 @@ pre-upgrade commit.
 
 | File | What it is |
 | --- | --- |
-| `CHANGELOG.md` | Every change made, screen by screen, and the three bugs that were found and fixed. |
+| `CHANGELOG.md` | Every change made, screen by screen, and the four bugs that were found and fixed. |
 | `TEST-EVIDENCE.md` | What was actually run, on what, and the results. |
 | `KNOWN-ISSUES.md` | Remaining issues and deliberate decisions, for owner approval. |
 | `REFERENCE-NOTES.md` | What was supplied as reference and what was taken from it. |
