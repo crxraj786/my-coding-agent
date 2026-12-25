@@ -1,9 +1,23 @@
 # Owner decision needed — "LR CAR RACING 3D — 15-Car Model & Hologram Reference PRD v1.0"
 
-**Status: not implemented. Waiting for your decision.** Raised 24 December 2026.
+**Status: DECISION GIVEN AND CARRIED OUT — 25 December 2026. The licensing warning below remains OPEN.**
+Raised 24 December 2026.
 
-This document records why the second PDF supplied on 24 Dec 2026 was not carried out as part of the
-visual/animation upgrade, and what the options are. Nothing in the game has been changed in response to it.
+> **UPDATE, 25 December 2026.** The owner was told twice that these are trademarked real cars requiring
+> manufacturer permission, and instructed the work to be built anyway, fully tested, as a private test
+> build. The instruction was followed and the 15-car model showroom is now built and delivered —
+> see `../15-car-upgrade/README.md`.
+>
+> **What has NOT changed: no permission has been obtained from any manufacturer.** Everything in the
+> section "Why it was not implemented" below about trademarks and clearance still stands in full. The build
+> is a **private test build for owner review**. It must not be published to Google Play, the App Store or
+> any public channel until these rights are cleared, or until the fifteen cars are replaced with original
+> designs. The full statement of the position is in `../15-car-upgrade/ISSUE-REGISTER.md` §1.
+
+This document was written on 24 December 2026, before the decision, and records why the second PDF was not
+carried out as part of the visual/animation upgrade, and what the options were. The reasoning below is kept
+exactly as it was written, because the licensing position it sets out has not changed — only the owner's
+instruction has. What has since been built is described in `../15-car-upgrade/`.
 
 ## What the document asks for
 

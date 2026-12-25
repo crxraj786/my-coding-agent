@@ -36,3 +36,37 @@ runtime dependency, run `npm run notices` and update this table.
 
 Build-only tools (Vite, TypeScript, Vitest, sharp, puppeteer-core, headless Chromium, Gradle) are not
 part of the app.
+
+---
+
+## §13. The fifteen real cars added by the 15-car model & hologram PRD — RIGHTS NOT CLEARED
+
+Added 25 December 2026. This section exists so that the position cannot be missed, and it supersedes
+nothing above.
+
+The game now contains a **visual showroom of fifteen real, trademarked production cars**: Lamborghini
+Revuelto, Ferrari 296 GTB, Bugatti Tourbillon, McLaren 750S, Porsche 911 GT3 RS, BMW M4 CSL, Mercedes-AMG
+GT Black Series, Nissan GT-R NISMO, Toyota GR Supra, Ford Mustang Dark Horse, Chevrolet Corvette Z06, Audi R8
+V10 Performance, Dodge Challenger SRT Hellcat, Mahindra Thar ROXX and Land Rover Defender OCTA.
+
+| | |
+| --- | --- |
+| **3D models** | Original procedural geometry written for this project in `src/render/realCarModels.ts`. **Not** downloaded, **not** scanned, **not** derived from any manufacturer's CAD or proprietary model files. |
+| **Textures** | None. All surfaces are solid PBR values; the only texture is a 256×80 canvas drawn at runtime for the small LR plate. |
+| **Manufacturer logos, badges or emblems** | **None used anywhere.** The cars carry no badges at all. |
+| **Car names and model designations** | Used as written text. These are **trademarks of their respective owners**. |
+| **Vehicle designs themselves** | Protected by their owners, independently of whether a badge is shown. |
+| **Permission obtained from any manufacturer** | **NONE. No licence, no clearance, no brand approval.** |
+| **Licensing-blocked assets** | **All fifteen.** Every one is blocked from public or commercial release until permission is obtained or the cars are replaced with original designs. |
+
+**This build is a private test build for owner review.** It must not be published to Google Play, the App
+Store, any website or any other public channel while these rights are uncleared. The owner was told this
+twice before the work was built and instructed it to proceed; the instruction was followed, and the
+warning is repeated here so that it is on the record permanently.
+
+The PRD's own §9 requires exactly this: *"Before public/commercial release, confirm permissions for
+manufacturer trademarks, badges, proprietary 3D models, textures and reference-derived designs. If rights
+are unclear, raise the issue for owner decision; do not silently rename or redesign approved cars."*
+
+Full detail, including the three dimensional corrections that official-source verification forced, is in
+`15-car-upgrade/ISSUE-REGISTER.md` and `15-car-upgrade/REFERENCE-NOTES.md`.

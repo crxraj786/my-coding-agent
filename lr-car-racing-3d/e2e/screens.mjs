@@ -156,6 +156,16 @@ for (const size of SIZES.filter((s) => !only || only.some((o) => s.name.startsWi
   await tap('tab-paint');
   await tap('paint-violet');
   await capture('paint');
+  // The 15-car model showroom, added by the 15-car PRD. Checked at every size.
+  await tap('open-showroom');
+  await sleep(1500);
+  await capture('showroom');
+  await tap('car-car_defender_octa');
+  await sleep(800);
+  await tap('toggle-hologram');
+  await sleep(900);
+  await capture('showroom-hologram');
+  await tap('back');
   await tap('back');
   await tap('settings');
   await capture('settings');

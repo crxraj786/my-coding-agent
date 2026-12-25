@@ -19,6 +19,7 @@
     "notices": "node scripts/make-notices.mjs",
     "android:sync": "npm run build && cap sync android",
     "test:presentation": "node e2e/presentation.mjs",
+    "test:showroom": "node e2e/showroom.mjs",
     "check": "npm run typecheck && npm test && npm run build && npm run build:e2e"
   },
   "dependencies": {

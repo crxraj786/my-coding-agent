@@ -168,6 +168,83 @@ jobs:
             post "Emulator screenshot ($DEVICE): ${image%.jpg}" 'Base64-encoded JPEG in the text field.' ../image.txt
           done
 
+  # The 15-car model showroom, on the same emulators. Separate from the job above so
+  # that the game's own device test and its published evidence are untouched.
+  showroom-emulator:
+    name: Test the model showroom on an Android ${{ matrix.api }} emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            gpu: swangle_indirect
+          - api: 36
+            gpu: swangle_indirect
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lr-car-racing-3d/package-lock.json
+      - run: npm ci
+        working-directory: lr-car-racing-3d
+      - uses: actions/download-artifact@v8
+        with:
+          name: lr-car-racing-3d-apk
+          path: lr-car-racing-3d/apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 20
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none
+          working-directory: lr-car-racing-3d
+          script: node scripts/showroom-device-test.mjs apk/lr-car-racing-3d-1.0.0-debug.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lr-car-racing-3d-showroom-device-test-api${{ matrix.api }}
+          path: lr-car-racing-3d/e2e/output/showroom-device/
+          if-no-files-found: warn
+      - name: Publish the showroom results and screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          DEVICE: API ${{ matrix.api }}
+        run: |
+          shopt -s nullglob
+          cd lr-car-racing-3d/e2e/output/showroom-device/publish || exit 0
+          post() {
+            gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name="$1" -f head_sha="$COMMIT" \
+              -f status=completed -f conclusion=neutral -f "output[title]=$1" \
+              -f "output[summary]=$2" -F "output[text]=@$3" > /dev/null
+          }
+          for log in *.txt; do
+            tail -c 60000 "$log" > "../$log"
+            post "Showroom ${log%.txt} ($DEVICE)" 'Written by the showroom device test.' "../$log"
+          done
+          for image in *.jpg; do
+            base64 -w0 "$image" > ../image.txt
+            post "Showroom screenshot ($DEVICE): ${image%.jpg}" 'Base64-encoded JPEG in the text field.' ../image.txt
+          done
+
   # Runs only for commits marked [apk].
   deliver:
     name: Hand over the installable APK

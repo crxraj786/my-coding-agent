@@ -275,7 +275,13 @@ export function garageScreen(context: UiContext, showroom: Showroom): Screen {
       stageElement,
       h('div', { class: 'garage-plate' },
         h('div', { class: 'garage-car' }, h('h2', null, car.name), h('p', null, car.vehicleClass)),
-        action()),
+        // The 15-car model showroom. Presentation only: it opens a viewer and changes
+        // nothing about the cars owned here, their stats, prices or upgrades.
+        h('div', { class: 'garage-actions' },
+          button([icon('car'), h('span', null, 'Model showroom')], () => context.openShowroom(), {
+            class: 'ghost showroom-link', id: 'open-showroom',
+          }),
+          action())),
       h('aside', { class: 'garage-panel panel' },
         h('div', { class: 'tabs' }, TABS.map(([id, name]) =>
           button(name, () => {

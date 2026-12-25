@@ -1,0 +1,22 @@
+{
+  "captured": "2026-12-25T06:29:09.169Z",
+  "viewport": "844x390",
+  "pageErrors": [],
+  "before": [
+    "garage-without-showroom-button.png"
+  ],
+  "after": [
+    "01-menu.png",
+    "02-garage-with-showroom-button.png",
+    "03-showroom-revuelto.png",
+    "04-showroom-defender-octa.png",
+    "05-angle-front.png",
+    "06-angle-left.png",
+    "07-angle-top.png",
+    "08-hologram-on.png",
+    "09-hologram-911-gt3-rs.png",
+    "10-shaded-again.png",
+    "11-palette-colour.png",
+    "12-back-in-the-garage.png"
+  ]
+}

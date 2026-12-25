@@ -1,0 +1,1927 @@
+{
+  "generated": "2026-12-25T06:06:42.168Z",
+  "viewSize": "800x450",
+  "cars": [
+    {
+      "id": "car_revuelto",
+      "modelGlbBytes": 298928,
+      "modelFile": "models/car_revuelto.glb",
+      "hologramFile": "holograms/car_revuelto_hologram.glb",
+      "hologramGlbBytes": 460440,
+      "meshes": 42,
+      "tris": 3818,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.947,
+      "width": 2.033,
+      "height": 1.16,
+      "wheelbase": 2.779,
+      "generation": "Revuelto (LB744), 2023 launch, 6.5 V12 HPEV, 2-door coupé",
+      "name": "Lamborghini Revuelto",
+      "referenceViews": 8,
+      "referenceBytes": 719200,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 114754,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#e8590a",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 2
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#14161b",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 11
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Lamborghini · Hypercar",
+      "panelId": "car_revuelto"
+    },
+    {
+      "id": "car_296_gtb",
+      "modelGlbBytes": 286564,
+      "modelFile": "models/car_296_gtb.glb",
+      "hologramFile": "holograms/car_296_gtb_hologram.glb",
+      "hologramGlbBytes": 442860,
+      "meshes": 41,
+      "tris": 3698,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.565,
+      "width": 1.958,
+      "height": 1.187,
+      "wheelbase": 2.6,
+      "generation": "296 GTB, 2021–2025, mid-rear V6 plug-in hybrid berlinetta",
+      "name": "Ferrari 296 GTB",
+      "referenceViews": 8,
+      "referenceBytes": 733046,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 117419,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#d81423",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#16181d",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 11
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Ferrari · Hybrid supercar",
+      "panelId": "car_296_gtb"
+    },
+    {
+      "id": "car_tourbillon",
+      "modelGlbBytes": 373156,
+      "modelFile": "models/car_tourbillon.glb",
+      "hologramFile": "holograms/car_tourbillon_hologram.glb",
+      "hologramGlbBytes": 566144,
+      "meshes": 46,
+      "tris": 4610,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.671,
+      "width": 2.051,
+      "height": 1.189,
+      "wheelbase": 2.74,
+      "generation": "Tourbillon, revealed June 2024, V16 hybrid hypercar",
+      "name": "Bugatti Tourbillon",
+      "referenceViews": 8,
+      "referenceBytes": 744038,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 117611,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#12305c",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0f1218",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 13
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 13
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Bugatti · Luxury hypercar",
+      "panelId": "car_tourbillon"
+    },
+    {
+      "id": "car_750s",
+      "modelGlbBytes": 292252,
+      "modelFile": "models/car_750s.glb",
+      "hologramFile": "holograms/car_750s_hologram.glb",
+      "hologramGlbBytes": 451868,
+      "meshes": 41,
+      "tris": 3758,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.569,
+      "width": 1.93,
+      "height": 1.196,
+      "wheelbase": 2.67,
+      "generation": "750S, 2023 launch, 4.0 twin-turbo V8, 2-door coupé",
+      "name": "McLaren 750S",
+      "referenceViews": 8,
+      "referenceBytes": 724787,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 119446,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f26a12",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181e",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 11
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "McLaren · Supercar",
+      "panelId": "car_750s"
+    },
+    {
+      "id": "car_911_gt3_rs",
+      "modelGlbBytes": 308272,
+      "modelFile": "models/car_911_gt3_rs.glb",
+      "hologramFile": "holograms/car_911_gt3_rs_hologram.glb",
+      "hologramGlbBytes": 474028,
+      "meshes": 48,
+      "tris": 3830,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.572,
+      "width": 1.9,
+      "height": 1.322,
+      "wheelbase": 2.457,
+      "generation": "911 GT3 RS, type 992, from 2022, 4.0 naturally aspirated flat six",
+      "name": "Porsche 911 GT3 RS",
+      "referenceViews": 8,
+      "referenceBytes": 733567,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 126331,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f2f4f6",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#d0182a",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 20
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 8
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Porsche · Track-focused sports car",
+      "panelId": "car_911_gt3_rs"
+    },
+    {
+      "id": "car_m4_csl",
+      "modelGlbBytes": 318820,
+      "modelFile": "models/car_m4_csl.glb",
+      "hologramFile": "holograms/car_m4_csl_hologram.glb",
+      "hologramGlbBytes": 490028,
+      "meshes": 49,
+      "tris": 3942,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.794,
+      "width": 1.921,
+      "height": 1.386,
+      "wheelbase": 2.857,
+      "generation": "M4 CSL, G82, 2022–2024, limited production lightweight coupe",
+      "name": "BMW M4 CSL",
+      "referenceViews": 8,
+      "referenceBytes": 745519,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 127387,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#6f757d",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#b02128",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 17
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 11
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 8
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "BMW · Performance coupe",
+      "panelId": "car_m4_csl"
+    },
+    {
+      "id": "car_amg_gt_black",
+      "modelGlbBytes": 330632,
+      "modelFile": "models/car_amg_gt_black.glb",
+      "hologramFile": "holograms/car_amg_gt_black_hologram.glb",
+      "hologramGlbBytes": 504784,
+      "meshes": 50,
+      "tris": 4050,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.551,
+      "width": 2.007,
+      "height": 1.284,
+      "wheelbase": 2.63,
+      "generation": "AMG GT Black Series, C190, 2021, flat-plane-crank V8 coupe",
+      "name": "Mercedes-AMG GT Black Series",
+      "referenceViews": 8,
+      "referenceBytes": 719233,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 126143,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c4cad1",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#14171c",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 13
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 17
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Mercedes-AMG · Track supercar",
+      "panelId": "car_amg_gt_black"
+    },
+    {
+      "id": "car_mustang_dark_horse",
+      "modelGlbBytes": 315728,
+      "modelFile": "models/car_mustang_dark_horse.glb",
+      "hologramFile": "holograms/car_mustang_dark_horse_hologram.glb",
+      "hologramGlbBytes": 482832,
+      "meshes": 41,
+      "tris": 3998,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.82,
+      "width": 1.92,
+      "height": 1.4,
+      "wheelbase": 2.72,
+      "generation": "Mustang Dark Horse, S650 seventh generation, 2024–, 5.0 V8 coupe",
+      "name": "Ford Mustang Dark Horse",
+      "referenceViews": 8,
+      "referenceBytes": 740971,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 128886,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#16305e",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#a9b2bd",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 11
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Ford · Muscle coupe",
+      "panelId": "car_mustang_dark_horse"
+    },
+    {
+      "id": "car_corvette_z06",
+      "modelGlbBytes": 299240,
+      "modelFile": "models/car_corvette_z06.glb",
+      "hologramFile": "holograms/car_corvette_z06_hologram.glb",
+      "hologramGlbBytes": 462304,
+      "meshes": 44,
+      "tris": 3850,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.688,
+      "width": 2.025,
+      "height": 1.235,
+      "wheelbase": 2.722,
+      "generation": "Corvette Z06, C8, 2023–, 5.5 flat-plane-crank V8, mid-engine",
+      "name": "Chevrolet Corvette Z06",
+      "referenceViews": 8,
+      "referenceBytes": 733803,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 122385,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#d01a1f",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#16191e",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 12
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 12
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Chevrolet · Mid-engine sports car",
+      "panelId": "car_corvette_z06"
+    },
+    {
+      "id": "car_r8_v10",
+      "modelGlbBytes": 294492,
+      "modelFile": "models/car_r8_v10.glb",
+      "hologramFile": "holograms/car_r8_v10_hologram.glb",
+      "hologramGlbBytes": 453804,
+      "meshes": 42,
+      "tris": 3770,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.429,
+      "width": 1.94,
+      "height": 1.236,
+      "wheelbase": 2.65,
+      "generation": "R8 V10 performance quattro Coupé (620 PS), type 4S facelift, 2019–2023",
+      "name": "Audi R8 V10 Performance",
+      "referenceViews": 8,
+      "referenceBytes": 727455,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 121739,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8f959c",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#1b1f25",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 12
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Audi · Mid-engine supercar",
+      "panelId": "car_r8_v10"
+    },
+    {
+      "id": "car_thar_roxx",
+      "modelGlbBytes": 355916,
+      "modelFile": "models/car_thar_roxx.glb",
+      "hologramFile": "holograms/car_thar_roxx_hologram.glb",
+      "hologramGlbBytes": 585348,
+      "meshes": 52,
+      "tris": 5482,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 4.428,
+      "width": 1.87,
+      "height": 1.923,
+      "wheelbase": 2.85,
+      "generation": "Thar ROXX, 5-door, from August 2024",
+      "name": "Mahindra Thar ROXX",
+      "referenceViews": 8,
+      "referenceBytes": 760544,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 134804,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#b31c22",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#17191e",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 23
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 6
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 5
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 9
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Mahindra · Off-road SUV",
+      "panelId": "car_thar_roxx"
+    },
+    {
+      "id": "car_defender_octa",
+      "modelGlbBytes": 345688,
+      "modelFile": "models/car_defender_octa.glb",
+      "hologramFile": "holograms/car_defender_octa_hologram.glb",
+      "hologramGlbBytes": 568124,
+      "meshes": 46,
+      "tris": 5410,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "wheels": 4,
+      "length": 5.003,
+      "width": 2.064,
+      "height": 1.995,
+      "wheelbase": 3.023,
+      "generation": "Defender 110 OCTA (P635), 2025, 4.4 twin-turbo V8",
+      "name": "Land Rover Defender OCTA",
+      "referenceViews": 8,
+      "referenceBytes": 745422,
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ],
+      "hologramPng": 135257,
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#4a5240",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#14171c",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 16
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 5
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 9
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "maker": "Land Rover · Luxury off-road SUV",
+      "panelId": "car_defender_octa"
+    },
+    {
+      "id": "car_gtr_nismo",
+      "meshes": 42,
+      "tris": 4106,
+      "length": 4.69,
+      "wheels": 4,
+      "referenceViews": 8,
+      "referenceBytes": 758955,
+      "hologramPng": 123448,
+      "buildAndCaptureMs": 89931,
+      "modelGlbBytes": 322228,
+      "modelFile": "models/car_gtr_nismo.glb",
+      "hologramFile": "holograms/car_gtr_nismo_hologram.glb",
+      "hologramGlbBytes": 494452,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#4a5058",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c81820",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 8
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 9
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 12
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "width": 1.895,
+      "height": 1.37,
+      "wheelbase": 2.78,
+      "generation": "GT-R NISMO, R35, 2020–2024 final generation",
+      "name": "Nissan GT-R NISMO",
+      "maker": "Nissan · Street/track performance",
+      "panelId": "car_gtr_nismo",
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ]
+    },
+    {
+      "id": "car_gr_supra",
+      "meshes": 41,
+      "tris": 3974,
+      "length": 4.38,
+      "wheels": 4,
+      "referenceViews": 8,
+      "referenceBytes": 776246,
+      "hologramPng": 122526,
+      "buildAndCaptureMs": 85232,
+      "modelGlbBytes": 313532,
+      "modelFile": "models/car_gr_supra.glb",
+      "hologramFile": "holograms/car_gr_supra_hologram.glb",
+      "hologramGlbBytes": 479576,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#1155c8",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#14171c",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 8
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "width": 1.865,
+      "height": 1.295,
+      "wheelbase": 2.47,
+      "generation": "GR Supra RZ (3.0 litre), A90 / J29, 2019–2026, 3-door liftback coupe",
+      "name": "Toyota GR Supra",
+      "maker": "Toyota · Sports coupe",
+      "panelId": "car_gr_supra",
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ]
+    },
+    {
+      "id": "car_challenger_hellcat",
+      "meshes": 41,
+      "tris": 4170,
+      "length": 5.018,
+      "wheels": 4,
+      "referenceViews": 8,
+      "referenceBytes": 760189,
+      "hologramPng": 129826,
+      "buildAndCaptureMs": 86542,
+      "modelGlbBytes": 332068,
+      "modelFile": "models/car_challenger_hellcat.glb",
+      "hologramFile": "holograms/car_challenger_hellcat_hologram.glb",
+      "hologramGlbBytes": 505992,
+      "materialTypes": [
+        "MeshStandardMaterial"
+      ],
+      "materialRoles": [
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#5b1f4e",
+          "roughness": 0.28,
+          "metalness": 0.55,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0a0f18",
+          "roughness": 0.05,
+          "metalness": 0.92,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#16181d",
+          "roughness": 0.62,
+          "metalness": 0.35,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 7
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#15181d",
+          "roughness": 0.42,
+          "metalness": 0.6,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 11
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#bfc6cd",
+          "roughness": 0.24,
+          "metalness": 0.94,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 10
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#f4f8ff",
+          "roughness": 0.16,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 0.9,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#8e0d16",
+          "roughness": 0.22,
+          "metalness": 0.1,
+          "emissive": true,
+          "emissiveIntensity": 1.1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#ffffff",
+          "roughness": 0.5,
+          "metalness": 0.3,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 1
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#0e0f11",
+          "roughness": 0.94,
+          "metalness": 0.02,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "colour": "#c8141f",
+          "roughness": 0.4,
+          "metalness": 0.5,
+          "emissive": false,
+          "emissiveIntensity": 1,
+          "meshes": 4
+        }
+      ],
+      "emissiveMaterials": 2,
+      "width": 1.923,
+      "height": 1.416,
+      "wheelbase": 2.951,
+      "generation": "Challenger SRT Hellcat, LA facelift, 2015–2023, 6.2 supercharged V8",
+      "name": "Dodge Challenger SRT Hellcat",
+      "maker": "Dodge · Muscle car",
+      "panelId": "car_challenger_hellcat",
+      "referenceFiles": [
+        "detail.png",
+        "front-three-quarter.png",
+        "front.png",
+        "left.png",
+        "rear-three-quarter.png",
+        "rear.png",
+        "right.png",
+        "top.png"
+      ]
+    }
+  ],
+  "recording": {
+    "file": "showroom-recording.mp4",
+    "bytes": 280450,
+    "frames": 116
+  },
+  "totals": {
+    "cars": 15,
+    "referenceImages": 120,
+    "hologramImages": 15,
+    "modelGlbBytes": 4787516,
+    "averageTriangles": 4164,
+    "maxTriangles": 5482
+  }
+}

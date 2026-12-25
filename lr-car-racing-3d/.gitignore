@@ -5,5 +5,5 @@ e2e/output/
 *.log
 .vite/
 coverage/
-reference/
+/reference/
 apk/

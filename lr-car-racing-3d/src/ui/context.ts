@@ -1,4 +1,5 @@
 /** What screens may ask the app to do. Screens never own game state. */
+import type { RealCarId } from '../config/realCars';
 import type { RaceConfig } from '../race/setup';
 import type { Tier } from '../render/quality';
 import type { SaveManager } from '../save/saveManager';
@@ -14,6 +15,8 @@ export interface UiContext {
   openPlay(): void;
   openCareer(): void;
   openGarage(): void;
+  /** Opens the 15-car model showroom. Presentation only; touches no game state. */
+  openShowroom(startId?: RealCarId): void;
   openSettings(inRace: boolean): void;
   openHowTo(): void;
   openCredits(): void;

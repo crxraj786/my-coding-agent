@@ -2,6 +2,7 @@
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AudioManager } from '../audio/audioManager';
+import type { RealCarId } from '../config/realCars';
 import { getVehicle } from '../config/vehicles';
 import { InputController } from '../input/inputController';
 import { careerConfig, tutorialConfig, type RaceConfig } from '../race/setup';
@@ -9,11 +10,13 @@ import { reducedMotion } from '../ui/anim';
 import { detectTier, resolveQuality } from '../render/quality';
 import { Renderer } from '../render/renderer';
 import { Showroom } from '../render/showroom';
+import { CarShowroom } from '../render/carShowroom';
 import { SaveManager } from '../save/saveManager';
 import { createStore } from '../save/storage';
 import { defaultSave, newCarSave, type Settings } from '../save/schema';
 import type { UiContext } from '../ui/context';
 import { uiHooks } from '../ui/dom';
+import { collectionScreen } from '../ui/collectionScreen';
 import { garageScreen } from '../ui/garageScreen';
 import {
   careerScreen, creditsScreen, howToScreen, mainMenu, nextEvent, playScreen, settingsScreen,
@@ -68,6 +71,13 @@ export class App implements UiContext {
   private readonly input = new InputController();
   private readonly diagnostics = new Diagnostics();
   private readonly showroom: Showroom;
+  /**
+   * The 15-car model showroom. Built the first time it is opened, never at start-up,
+   * so it adds nothing to the cold start of the game.
+   */
+  private carShowroom: CarShowroom | null = null;
+  /** The quality tier the cached showroom was built for; it is rebuilt if that changes. */
+  private carShowroomLow: boolean | null = null;
   private session: RaceSession | null = null;
   private loading = false;
   /** True while the start-up splash still covers the screen, so the 3D scene need not be drawn. */
@@ -178,6 +188,7 @@ export class App implements UiContext {
       // Redraw at once; the menu and a paused race do not draw every frame.
       if (this.session) this.session.redraw();
       else if (!this.covered) this.showroom.render();
+      if (this.carShowroom && this.screens.current?.id === 'collection') this.carShowroom.render();
     });
     const background = (hidden: boolean) => {
       this.audio.setHidden(hidden);
@@ -254,6 +265,24 @@ export class App implements UiContext {
 
   openCareer(): void {
     this.screens.push(careerScreen(this));
+  }
+
+  /**
+   * The 15-car model showroom. Presentation only: it reads no save data and changes
+   * nothing about the cars the player owns, their stats, their price or their physics.
+   */
+  openShowroom(startId?: RealCarId): void {
+    // Rebuilt when the quality tier has changed, so the low-quality fallback always applies.
+    const lowDetail = this.renderer.profile.tier === 'low';
+    if (this.carShowroom && this.carShowroomLow !== lowDetail) {
+      this.carShowroom.dispose();
+      this.carShowroom = null;
+    }
+    if (!this.carShowroom) {
+      this.carShowroom = new CarShowroom(this.renderer, { lowDetail });
+      this.carShowroomLow = lowDetail;
+    }
+    this.screens.push(collectionScreen(this, this.carShowroom, startId));
   }
 
   openGarage(): void {
@@ -447,6 +476,11 @@ export class App implements UiContext {
         this.renderer.adapt(dt);
         this.session.frame(dt);
       }
+    } else if (screen === 'collection' && this.carShowroom) {
+      // The model showroom draws on its own; the menu's showroom stays idle meanwhile.
+      if (this.renderer.contextLost) return;
+      this.carShowroom.update(dt);
+      this.carShowroom.render();
     } else if ((screen === 'menu' || screen === 'garage' || screen === 'intro') && !this.covered) {
       this.menuClock += dt;
       // The idle menu does not need 60 frames a second.
