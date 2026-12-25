@@ -147,25 +147,71 @@ async function locate(selector) {
   return [Math.round(offset[0] + x * ratio), Math.round(offset[1] + y * ratio)];
 }
 
+/** Counts the pointerdown events the page has actually received, so a lost tap is visible. */
+const TAP_COUNTER = `(() => {
+  if (!window.__tapCounted) {
+    window.__tapCounted = true;
+    window.__tapCount = 0;
+    addEventListener('pointerdown', () => { window.__tapCount++; }, { capture: true });
+  }
+  return window.__tapCount;
+})()`;
+
 /** Taps an element by its data-id, with a short settle afterwards. */
 async function tap(id, settle = 1400) {
   const [x, y] = await locate(`[data-id="${id}"]`);
+  const before = await page.eval(TAP_COUNTER).catch(() => null);
   log(`tap ${id} at ${x},${y}`);
   shell(`input tap ${x} ${y}`);
   await sleep(settle);
+  const after = await page.eval(TAP_COUNTER).catch(() => null);
+  // A tap that never reaches the page is reported here, rather than surfacing later as a
+  // confusing timeout on whatever the tap was supposed to bring about.
+  if (before !== null && after !== null && after <= before) log(`WARNING: the tap on ${id} never reached the page`);
 }
 
-/** Finds where the page sits on the screen by tapping a point and reading it back. */
+/**
+ * Finds where the page sits on the screen by tapping a point and reading it back.
+ *
+ * The probe tap does not always reach the page, so it is tried at three different points.
+ * If none of them arrives, the offset is derived from the WebView filling the screen, which
+ * is what a Capacitor full-screen WebView does, rather than failing the whole run.
+ */
 async function calibrate() {
   const size = shell('wm size').split('\n').pop().match(/(\d+)x(\d+)/);
   const [a, b] = [Number(size[1]), Number(size[2])];
-  const x = Math.round(Math.max(a, b) / 2);
-  const y = Math.round(Math.min(a, b) * 0.08);
-  await page.eval('window.__tap = null; addEventListener("pointerdown", (e) => (window.__tap = [e.clientX, e.clientY]), { capture: true, once: true })');
-  shell(`input tap ${x} ${y}`);
-  const [cx, cy, ratio] = await page.waitFor('window.__tap && [...window.__tap, devicePixelRatio]', 30_000);
-  offset = [x - cx * ratio, y - cy * ratio];
-  log(`screen ${Math.max(a, b)}x${Math.min(a, b)}, page offset ${offset.map(Math.round).join(',')}`);
+  const width = Math.max(a, b);
+  const height = Math.min(a, b);
+  const points = [
+    [Math.round(width / 2), Math.round(height * 0.08)],
+    [Math.round(width * 0.25), Math.round(height * 0.5)],
+    [Math.round(width * 0.75), Math.round(height * 0.5)],
+  ];
+  for (const [x, y] of points) {
+    await page.eval('window.__tap = null; window.__tapSeen = false; addEventListener("pointerdown", (e) => { window.__tapSeen = true; window.__tap = [e.clientX, e.clientY]; }, { capture: true })');
+    shell(`input tap ${x} ${y}`);
+    const got = await page.waitFor('window.__tap && [...window.__tap, devicePixelRatio]', 12_000).then((v) => v, () => null);
+    if (got) {
+      const [cx, cy, ratio] = got;
+      offset = [x - cx * ratio, y - cy * ratio];
+      log(`screen ${width}x${height}, page offset ${offset.map(Math.round).join(',')} (measured at ${x},${y})`);
+      return;
+    }
+    const seen = await page.eval('window.__tapSeen').catch(() => 'unreadable');
+    log(`calibration tap at ${x},${y} did not arrive (pointerdown seen: ${seen})`);
+  }
+  const view = await pageSize();
+  offset = [
+    Math.max(0, Math.round((width - view.width * view.ratio) / 2)),
+    Math.max(0, Math.round((height - view.height * view.ratio) / 2)),
+  ];
+  log(`screen ${width}x${height}, page ${view.width}x${view.height} at ${view.ratio}x; offset ${offset.join(',')} (derived, not measured)`);
+}
+
+/** The WebView's own size and pixel ratio. */
+async function pageSize() {
+  const size = await page.eval('({ width: innerWidth, height: innerHeight, ratio: devicePixelRatio })').catch(() => null);
+  return size ?? { width: 0, height: 0, ratio: 1 };
 }
 
 function screenshot(name) {
@@ -230,7 +276,7 @@ async function main() {
   log(adbWithin(4 * MINUTE, ['install', '-r', apk]).trim());
   shell('settings put global window_animation_scale 0');
   shell('settings put global transition_animation_scale 0');
-  shell(`am start -n ${PACKAGE}/.MainActivity`);
+  shell(`am start -W -n ${PACKAGE}/.MainActivity`);
   page = await Page.attach();
   log('attached to the WebView');
   // The intro plays on a fresh install. Skip it if it is still there, then wait for the menu.
@@ -240,7 +286,8 @@ async function main() {
     log('the intro is playing on a fresh install; skipping it');
     await tap('intro-skip', 2000);
   }
-  await page.waitFor(`!!document.querySelector('[data-screen="menu"]')`, 4 * MINUTE);
+  // Exactly the condition the game's own device test waits for: the menu, and no splash over it.
+  await page.waitFor(`!!document.querySelector('[data-screen="menu"]') && !document.getElementById('splash')`, 4 * MINUTE);
   await sleep(2000);
   await calibrate();
 
