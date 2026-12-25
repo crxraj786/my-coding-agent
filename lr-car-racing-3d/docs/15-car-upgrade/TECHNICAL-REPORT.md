@@ -227,6 +227,18 @@ The measured cold-start figures are in §6.
 **Measured on this machine:** everything above — geometry counts, real-world dimensions, material values,
 texture sizes, projected framing, build times, frame rates, bundle sizes.
 
+**Measured on Android, in CI** (emulator, ANGLE/SwiftShader, Pixel 2 profile, 732×412 viewport):
+
+| | Android 14 (API 34) | Android 16 (API 36) |
+| --- | --- | --- |
+| Showroom frame rate | **8.1 fps** | **6.5 fps** |
+| Menu frame rate, existing game | 5.2 fps | 2.8 fps |
+| Memory on the menu | 86,665 kB PSS | 111,580 kB PSS |
+
+The showroom draws **faster than the game's own menu scene** on both emulators. As everywhere else in this
+report, these are software-rendered emulator figures and are **not** a prediction of frame rate on a real
+phone.
+
 **Not measured, and therefore not claimed:**
 
 * Frame rate or load time on a **physical Android phone** — none was available. The CI emulator figures in

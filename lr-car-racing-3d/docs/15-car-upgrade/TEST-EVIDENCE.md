@@ -31,10 +31,13 @@ All browser suites were run **one at a time**, each alone on the machine, agains
 | `node e2e/presentation.mjs` | Visual upgrade acceptance suite | **37 / 37 passed, exit 0** |
 | `node e2e/screens.mjs` | Layout audit, 4 sizes × 20 screens | **exit 0 — "No layout problems found."** |
 | `node e2e/showroom.mjs` | **New.** The 15-car PRD's own acceptance suite | **40 / 40 passed, exit 0** |
-| CI, Android API 34 emulator | Unchanged game device test | see §6 |
-| CI, Android API 36 emulator | Unchanged game device test | see §6 |
-| CI, Android API 34 emulator | **New.** Showroom device test | see §6 |
-| CI, Android API 36 emulator | **New.** Showroom device test | see §6 |
+| CI, Android 14 (API 34) emulator | Unchanged game device test | **26 / 26 passed** |
+| CI, Android 16 (API 36) emulator | Unchanged game device test | **26 / 26 passed** |
+| CI, Android 14 (API 34) emulator | **New.** Showroom device test | **21 / 21 passed** |
+| CI, Android 16 (API 36) emulator | **New.** Showroom device test | **21 / 21 passed** |
+| CI, Test and build APK | Signed release build | **success** |
+
+**CI run 51755527543, commit `fc355c5` — all five jobs green, zero FAIL lines in any published result.**
 
 ---
 
@@ -155,15 +158,31 @@ Detail in `REGRESSION-REPORT.md`.
 Two CI jobs on real Android emulators, both on the same API 34 and API 36 Pixel 2 images with
 ANGLE/SwiftShader:
 
-* **The existing job**, running the **unchanged** `scripts/device-test.mjs` — the game's own 26-check
-  device test. Not modified by this work.
-* **A new job**, running the **new** `scripts/showroom-device-test.mjs` — 21 checks driven by real taps
-  through the WebView debugger on the installed APK: the showroom opens, all 15 cars are listed, all 15 can
-  be tapped and each shows its own name, Next/Prev work, all eight angles respond to a tap, the hologram
-  switches on and off and is actually drawn, the turn pauses and resumes, the frame rate is **measured**
-  rather than assumed, Back returns to a garage that still shows six cars, and no page errors are logged.
+Run **51755527543**, commit `fc355c5`, all five jobs green:
 
-Results are published as check runs on the commit. **No claim is made about Android 10–16 support** — only
+| Job | Android 14 (API 34) | Android 16 (API 36) |
+| --- | --- | --- |
+| **The existing job**, running the **unchanged** `scripts/device-test.mjs` | **26 / 26 passed** | **26 / 26 passed** |
+| **The new job**, running the **new** `scripts/showroom-device-test.mjs` | **21 / 21 passed** | **21 / 21 passed** |
+| Frame rate, menu (existing test) | 5.2 fps | 2.8 fps |
+| Frame rate, showroom (new test) | 8.1 fps | 6.5 fps |
+| Memory on the menu | 86,665 kB PSS | 111,580 kB PSS |
+| FAIL lines anywhere in any published result | **0** | **0** |
+
+The 21 showroom checks are driven by **real taps** through the WebView debugger on the installed APK, not by
+calling into the app: the game starts, the garage opens, the showroom opens, all 15 cars are listed, all 15
+are tapped and each shows its own name (15 distinct names), Next and Prev work, all eight inspection angles
+respond to a tap, the hologram switches on and off and is genuinely drawn rather than black, the turn pauses
+and resumes, the frame rate is **measured** rather than assumed, Back returns to a garage that still shows
+the game's own six cars, the main menu still works afterwards, and **no errors were logged by the page at
+any point**.
+
+One detail worth recording honestly: on both emulators the page reports the quality tier as **low**, because
+the emulator's software GPU is detected as a low-tier device. So these runs also exercise the low-quality
+fallback path on real Android — the same path §4 of the technical report describes.
+
+Results are published as check runs on the commit, together with screenshots of the showroom, the hologram,
+the garage and the return path from each emulator. **No claim is made about Android 10–16 support** — only
 API 34 and API 36 were executed. See `ISSUE-REGISTER.md` §2.
 
 ## 7. What was NOT tested, stated plainly

@@ -45,12 +45,19 @@ remains fully offline.
 
 ## Testing on Android, for this build
 
-| Job | Result |
-| --- | --- |
-| Test and build APK | success |
-| **Test APK on an Android 36 emulator** — the game's own device test | **success, 26/26** |
-| Test APK on an Android 34 emulator — the game's own device test | see `TEST-EVIDENCE.md` §6 |
-| Test the model showroom on Android 34 and 36 | see `TEST-EVIDENCE.md` §6 |
+Run **51755527543**, commit `fc355c5` — **all five jobs green**:
+
+| Job | Android 14 (API 34) | Android 16 (API 36) |
+| --- | --- | --- |
+| Test and build APK | success | |
+| **The game's own device test** | **26 / 26 passed** | **26 / 26 passed** |
+| **The 15-car showroom device test** | **21 / 21 passed** | **21 / 21 passed** |
+| Frame rate, showroom | 8.1 fps | 6.5 fps |
+| Errors logged by the page during the showroom run | **none** | **none** |
+
+The showroom checks are driven by **real taps on the installed APK**: open the garage, open the showroom,
+tap each of the fifteen cars, tap all eight angles, switch the hologram on and off, pause and resume the
+turn, and come back — with the picture verified as actually drawn rather than black at every step.
 
 **No claim is made about Android 10–16 support.** minSdk 24 means the app installs from Android 7.0; what
 has actually been executed is the API 34 and API 36 emulators. See `ISSUE-REGISTER.md` §2.
