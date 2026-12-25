@@ -10,6 +10,7 @@ pre-upgrade commit.
 | `TEST-EVIDENCE.md` | What was actually run, on what, and the results. |
 | `KNOWN-ISSUES.md` | Remaining issues and deliberate decisions, for owner approval. |
 | `REFERENCE-NOTES.md` | What was supplied as reference and what was taken from it. |
+| `DELIVERED-BUILD.md` | The APK that was built, its checksum, and the Android emulator result for it. |
 | `OWNER-DECISION-15-CAR-PRD.md` | **Needs your decision.** The separate 15-real-car PRD supplied 24 Dec 2026 was not implemented; options are laid out here. |
 | `before/` | 20 screenshots of the game before the upgrade (844×390). |
 | `after/` | The same 20 screens after the upgrade, same viewport and same script, plus the intro, the loading screen, the race-start banner and the reduced-motion variants. |
@@ -24,6 +25,8 @@ pre-upgrade commit.
 | `e2e/screens.mjs` (4 sizes × 18 screens) | No layout problems found |
 | `npx tsc --noEmit` | clean |
 | `npx vite build` | succeeds |
+| Android emulator API 34 (CI, this APK) | 26 / 26 |
+| Android emulator API 36 (CI, this APK) | 26 / 26 |
 
 ## What to do next
 
