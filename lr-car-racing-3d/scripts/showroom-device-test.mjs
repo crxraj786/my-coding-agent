@@ -418,15 +418,33 @@ try {
   log(String(error.stack ?? error));
 }
 
+// Writing the report must never be what destroys it: every part of this block is guarded, and
+// a failure here is recorded in the report itself rather than losing the whole run.
 const passed = results.filter((r) => r.ok).length;
+const prop = (name) => {
+  try { return adb('shell', `getprop ${name}`).trim() || 'unknown'; } catch (error) {
+    log(`could not read ${name}: ${String(error.message).slice(0, 120)}`);
+    return 'unknown';
+  }
+};
+let device = 'unknown device';
+try {
+  device = `Android ${prop('ro.build.version.release')} (API ${prop('ro.build.version.sdk')}), ${prop('ro.product.model')}`;
+} catch (error) {
+  log(`could not read the device details: ${String(error.message).slice(0, 160)}`);
+}
 const summary = [
-  `Android ${adb('shell getprop ro.build.version.release')} (API ${adb('shell getprop ro.build.version.sdk')}), ${adb('shell getprop ro.product.model')}`,
+  device,
   '',
   `${passed}/${results.length} showroom device checks passed`,
   '',
   ...results.map((r) => `${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`),
 ].join('\n');
-fs.writeFileSync(path.join(publish, 'results.txt'), summary);
+try {
+  fs.writeFileSync(path.join(publish, 'results.txt'), summary);
+} catch (error) {
+  log(`could not write results.txt: ${String(error.message).slice(0, 160)}`);
+}
 log(`${passed}/${results.length} showroom device checks passed`);
-page?.close();
+try { page?.close(); } catch { /* already gone */ }
 process.exit(failedHard || passed !== results.length ? 1 : 0);
