@@ -28,3 +28,17 @@
 * **Not photoreal.** Materials are procedural PBR; no downloaded high-resolution texture sets are used.
 * **Scope conflict:** `docs/visual-upgrade` PRD says "Do not add tracks, routes, maps or game modes". This
   build adds two tracks on the owner's explicit instruction. Owner should confirm this override in writing.
+
+## CI status on commit `9003d03` (honest record)
+| Job | Result |
+| --- | --- |
+| Test and build APK (typecheck, vitest, build) | success |
+| Test APK on Android 34 emulator (game, 26 checks) | success |
+| Test APK on Android 36 emulator (game) | success |
+| Test the model showroom on Android 36 emulator | success |
+| Test the model showroom on Android 34 emulator | **failure, on the original run and on the re-run** |
+
+The API 34 showroom job failed at the `android-emulator-runner` step on both attempts. CI log and artifact
+downloads were unavailable from the sandbox, so the exact failing check could not be read. The showroom test
+does not load any race track, so the cause is not yet confirmed. The same job passed on the previous commit
+`3da080b`, and it had flaked on API 34 earlier. This build is therefore **not yet green end to end**.
