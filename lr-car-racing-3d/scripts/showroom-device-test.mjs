@@ -158,6 +158,18 @@ const TAP_COUNTER = `(() => {
 })()`;
 
 /** Taps an element by its data-id, with a short settle afterwards. */
+/** Taps a navigation control again if the screen has not changed, up to three times. */
+async function tapUntilScreen(id, screen) {
+  const arrived = `!!document.querySelector('[data-screen="${screen}"]')`;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await tap(id);
+    const ok = await page.waitFor(arrived, attempt === 3 ? 60_000 : 15_000).then(() => true, () => false);
+    if (ok) return;
+    log(`the tap on ${id} did not open the ${screen} screen (attempt ${attempt}), trying again`);
+  }
+  await page.waitFor(arrived, 30_000);
+}
+
 async function tap(id, settle = 1400) {
   const [x, y] = await locate(`[data-id="${id}"]`);
   const before = await page.eval(TAP_COUNTER).catch(() => null);
@@ -298,16 +310,16 @@ async function main() {
     `canvas ${menuCanvas.size}, GL error ${menuCanvas.error}`);
 
   // 2. reach the showroom the way a player does: menu, garage, Model showroom
-  await tap('garage');
-  await page.waitFor('!!document.querySelector(\'[data-screen="garage"]\')', 60_000);
+  // Navigation taps are retried if the screen does not change, because a tap can be lost while the
+  // WebView is still busy drawing. A lost navigation tap changes nothing, so repeating it is safe.
+  await tapUntilScreen('garage', 'garage');
   await sleep(1200);
   const garageButtons = await page.eval(`[...document.querySelectorAll('#ui .btn')].map((b) => b.dataset.id || '').filter(Boolean)`);
   check('the garage still opens on Android and shows its own actions',
     Array.isArray(garageButtons) && garageButtons.includes('open-showroom'), (garageButtons || []).join(','));
   await publishImage('garage-screen', screenshot('garage'));
 
-  await tap('open-showroom');
-  await page.waitFor('!!document.querySelector(\'[data-screen="collection"]\')', 60_000);
+  await tapUntilScreen('open-showroom', 'collection');
   await sleep(3000);
   check('the model showroom opens on Android', true);
 
