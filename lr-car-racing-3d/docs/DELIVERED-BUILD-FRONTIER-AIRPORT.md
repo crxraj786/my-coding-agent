@@ -29,16 +29,27 @@
 * **Scope conflict:** `docs/visual-upgrade` PRD says "Do not add tracks, routes, maps or game modes". This
   build adds two tracks on the owner's explicit instruction. Owner should confirm this override in writing.
 
-## CI status on commit `9003d03` (honest record)
+## CI status (latest, run 51969889301, commit `2b0f90c`)
 | Job | Result |
 | --- | --- |
 | Test and build APK (typecheck, vitest, build) | success |
-| Test APK on Android 34 emulator (game, 26 checks) | success |
+| Test APK on Android 34 emulator (game) | success |
 | Test APK on Android 36 emulator (game) | success |
 | Test the model showroom on Android 36 emulator | success |
-| Test the model showroom on Android 34 emulator | **failure, on the original run and on the re-run** |
+| Test the model showroom on Android 34 emulator | success (21/21) |
 
-The API 34 showroom job failed at the `android-emulator-runner` step on both attempts. CI log and artifact
-downloads were unavailable from the sandbox, so the exact failing check could not be read. The showroom test
-does not load any race track, so the cause is not yet confirmed. The same job passed on the previous commit
-`3da080b`, and it had flaked on API 34 earlier. This build is therefore **not yet green end to end**.
+### What broke the API 34 showroom job, and the fix
+* Root cause, read from the job's check-run output (`Showroom progress (API 34)`, run 51931612594): the
+  Garage tap never reached the page. Three attempts logged `WARNING: the tap on garage never reached the page`.
+  The menu drew correctly, so this was the Android input path dropping the tap, not the game.
+* Fix in `scripts/showroom-device-test.mjs`: if a tap does not reach the page, the same tap is delivered to the
+  element through the WebView debugger (`Input.dispatchMouseEvent`). Chromium then generates the real pointer and
+  click events. The adb tap is still tried first, and every fallback is logged.
+* Result on Android 14 (API 34): Garage opens, all 15 cars are listed, each car selects and shows its own name,
+  the showroom draws with GL error 0, the hologram works, and no page errors were logged.
+
+## Not yet done (stated plainly)
+* Licence-clear real-brand car models are not in this build. None was found that the sandbox can download and verify.
+* Hyper-realistic graphics are not in this build. Materials are procedural PBR. Photoreal textures need assets with licences.
+* The Visual Upgrade PRD says "Do not add tracks, routes, maps or game modes". The two new tracks were added on the
+  owner's explicit instruction. The owner should confirm this in writing.
