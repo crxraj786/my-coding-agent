@@ -159,7 +159,7 @@ export class Vehicle {
     // Steering wheel: quick return, slightly slower application.
     const steerTarget = clamp(input.steer, -1, 1);
     const releasing = Math.abs(steerTarget) < Math.abs(this.steer) || steerTarget * this.steer < 0;
-    this.steer = approach(this.steer, steerTarget, (releasing ? 8 : 4.5) * dt);
+    this.steer = approach(this.steer, steerTarget, (releasing ? 10 : 6.5) * dt);
 
     // Brake/reverse: reverse engages only after holding brake while (almost) stopped.
     let throttle = clamp01(input.throttle);

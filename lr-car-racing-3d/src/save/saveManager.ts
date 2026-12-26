@@ -1,4 +1,6 @@
+import { UNLOCK_ALL } from '../config/access';
 import { SAVE_VERSION, defaultSave, sanitizeSave, type SaveData } from './schema';
+import { unlockEverything } from './unlock';
 import type { KeyValueStore } from './storage';
 
 export const SAVE_KEY = 'lr.save';
@@ -48,7 +50,9 @@ export class SaveManager {
   /** True after a write failed; progress is then only held in memory. */
   writeFailed = false;
 
-  private constructor(private readonly store: KeyValueStore, private current: SaveData) {}
+  private constructor(private readonly store: KeyValueStore, private current: SaveData) {
+    if (UNLOCK_ALL) this.current = unlockEverything(current);
+  }
 
   get data(): Readonly<SaveData> {
     return this.current;

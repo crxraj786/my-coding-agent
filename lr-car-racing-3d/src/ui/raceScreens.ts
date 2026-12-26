@@ -8,7 +8,7 @@ import type { Reward, TimeTargets } from '../race/rewards';
 import type { RaceConfig } from '../race/setup';
 import type { RaceResult } from '../race/simulation';
 import type { SaveData } from '../save/schema';
-import { countUp, reducedMotion, replay } from './anim';
+import { countUp, replay } from './anim';
 import { logoMark } from './branding';
 import type { UiContext } from './context';
 import { button, h, icon, stars, uiHooks, type Child } from './dom';
@@ -47,21 +47,9 @@ export function loadingScreen(config: RaceConfig): LoadingScreen {
   // Poster of the track being loaded. Drawn from the same colours the 3D scene uses.
   const art = h('div', { class: 'loading-art', 'aria-hidden': 'true', style: `--sky:${SKY[track.theme][0]};--horizon:${SKY[track.theme][1]};--ground:${GROUND[track.theme]}` });
 
-  // A gentle drift of the poster (parallax) and a real progress readout. One frame loop,
-  // stopped as soon as the screen closes. Without motion the poster simply sits still.
-  let frame = 0;
-  let started = 0;
+  // The poster is fixed: it is never scaled, panned or wobbled, so it always fills the screen cleanly.
+  // Progress is shown only by the bar and the percentage.
   let fraction = 0;
-  let moved = false;
-  const drift = (now: number) => {
-    if (!started) started = now;
-    const t = (now - started) / 1000;
-    art.style.transform = `scale(${(1.08 + fraction * 0.05).toFixed(4)}) translate(${(Math.sin(t * 0.35) * 1.1).toFixed(3)}%, ${(Math.cos(t * 0.27) * 0.7).toFixed(3)}%)`;
-    // The content slides a little against the poster, and settles as the track nears ready.
-    body.style.transform = `translate(${(Math.sin(t * 0.27) * -1.6 * (1 - fraction)).toFixed(2)}px, ${(Math.cos(t * 0.35) * -1.1 * (1 - fraction)).toFixed(2)}px)`;
-    moved = true;
-    frame = requestAnimationFrame(drift);
-  };
 
   body.append(
     logoMark('loading-logo'),
@@ -77,9 +65,6 @@ export function loadingScreen(config: RaceConfig): LoadingScreen {
   return {
     id: 'loading', element,
     onShow() {
-      if (!reducedMotion()) frame = requestAnimationFrame(drift);
-      // Without the drift loop, the poster still eases in slightly as loading advances.
-      else art.style.transform = 'scale(1.08)';
       let index = TIPS.indexOf(tip.textContent!.replace(/^Tip: /, ''));
       // The tips rotate while a slow device loads; nothing is said out loud twice.
       const rotate = () => {
@@ -92,8 +77,6 @@ export function loadingScreen(config: RaceConfig): LoadingScreen {
     },
     onBack: () => true,
     onClose() {
-      cancelAnimationFrame(frame);
-      if (moved) body.style.removeProperty('transform');
       for (const timer of tipTimers) window.clearTimeout(timer);
       tipTimers.length = 0;
     },
@@ -102,7 +85,6 @@ export function loadingScreen(config: RaceConfig): LoadingScreen {
       fraction = Math.min(1, Math.max(0, value));
       fill.style.width = `${Math.round(fraction * 100)}%`;
       percent.textContent = `${Math.round(fraction * 100)}%`;
-      if (!frame && !moved && !reducedMotion()) art.style.transform = `scale(${(1.08 + fraction * 0.05).toFixed(4)})`;
       // The same message on consecutive steps should not flicker.
       if (status.textContent !== text) {
         status.textContent = text;

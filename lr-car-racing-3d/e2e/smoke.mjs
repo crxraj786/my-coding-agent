@@ -303,13 +303,13 @@ try {
   data = await saveData();
   check('previewing paint costs nothing', data.coins === 9400 && data.cars.ember.paint === 'crimson');
   await shot('09-paint-preview');
+  // Test-phase unlock: every cosmetic is already owned, so applying it is a plain fit with no charge.
   await tap('apply');
-  await tap('confirm');
-  await sleep(200);
+  await sleep(300);
   data = await saveData();
-  check('buying paint applies it', data.cars.ember.paint === 'emerald' && data.coins === 8600);
+  check('an owned paint is fitted without a charge', data.cars.ember.paint === 'emerald' && data.coins === 9400, `${data.coins}`);
   await tap('car-shrike');
-  check('a locked car cannot be bought', !!(await page.$('[data-id="buy-car"]:disabled')) && data.selectedCar === 'ember');
+  check('every car is already owned, so none is offered for purchase', !(await page.$('[data-id="buy-car"]')) && data.selectedCar === 'ember');
   await tap('back');
   await screen('menu');
 
@@ -333,7 +333,8 @@ try {
   await tap('career');
   await screen('career');
   await shot('11-career');
-  check('later events start locked', !!(await page.$('[data-id="event-r2"]:disabled')));
+  // Test-phase unlock: every event is open from the start. (The locked order is covered by tests/locks-and-saves.test.ts.)
+  check('every career event is open (test-phase unlock)', !(await page.$('[data-id="event-r2"]:disabled')) && !(await page.$('[data-id="event-a3"]:disabled')));
   await tap('event-r1');
   await shot('12-event');
   await tap('start');

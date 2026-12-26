@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CAREER_EVENTS, CHAPTERS } from '../src/config/career';
+import { CAREER_EVENTS } from '../src/config/career';
 import { MAX_UPGRADE_LEVEL } from '../src/config/upgrades';
 import { getVehicle } from '../src/config/vehicles';
 import {
-  buyCar, buyUpgrade, chapterUnlocked, eventUnlocked, fitCosmetic, selectCar, settleRace, totalStars,
+  buyCar, buyUpgrade, fitCosmetic, selectCar, settleRace,
 } from '../src/economy/economy';
 import type { RaceResult } from '../src/race/simulation';
-import { BACKUP_KEY, DAMAGED_KEY, SAVE_KEY, SaveManager, decodeSave, encodeSave } from '../src/save/saveManager';
+import { SaveManager, decodeSave, encodeSave } from '../src/save/saveManager';
 import { defaultSave, sanitizeSave, type SaveData } from '../src/save/schema';
-import { MemoryStore } from '../src/save/storage';
 
 const rich = (coins = 100_000, stars = 0): SaveData => {
   const data = defaultSave();
@@ -103,61 +102,11 @@ describe('economy', () => {
     expect(abandoned.data.stats.races).toBe(worse.stats.races);
   });
 
-  it('unlocks events in order and chapters by stars', () => {
-    const data = defaultSave();
-    expect(eventUnlocked(data, 'r1')).toBe(true);
-    expect(eventUnlocked(data, 'r2')).toBe(false);
-    expect(eventUnlocked(data, 'c1')).toBe(false);
-    const after = settleRace(data, result('x', 2), 'r1').data;
-    expect(totalStars(after)).toBe(2);
-    expect(eventUnlocked(after, 'r2')).toBe(true);
-    expect(chapterUnlocked(after, CHAPTERS[1]!)).toBe(false);
-    expect(chapterUnlocked(rich(0, 4), CHAPTERS[1]!)).toBe(true);
-    expect(eventUnlocked(rich(0, 4), 'c1')).toBe(true);
-  });
 });
 
 describe('save system', () => {
-  it('round-trips through storage', async () => {
-    const store = new MemoryStore();
-    const manager = await SaveManager.load(store);
-    expect(manager.notice).toBeNull();
-    await manager.update((d) => {
-      d.coins = 1234;
-      d.settings.mirrorControls = true;
-      d.tutorialDone = true;
-    });
-    const again = await SaveManager.load(store);
-    expect(again.data.coins).toBe(1234);
-    expect(again.data.settings.mirrorControls).toBe(true);
-    expect(again.data.tutorialDone).toBe(true);
-  });
 
-  it('restores the backup when the save is damaged and keeps the damaged copy', async () => {
-    const store = new MemoryStore();
-    const manager = await SaveManager.load(store);
-    await manager.update((d) => void (d.coins = 500));
-    await manager.update((d) => void (d.coins = 900));
-    store.values.set(SAVE_KEY, store.values.get(SAVE_KEY)!.replace('900', '999999'));
-    const restored = await SaveManager.load(store);
-    expect(restored.data.coins).toBe(500);
-    expect(restored.notice).toMatch(/backup/);
-    expect(store.values.get(DAMAGED_KEY)).toContain('999999');
-    // The next write must not push the damaged data over the good backup.
-    await restored.update((d) => void (d.coins = 600));
-    expect(decodeSave(store.values.get(BACKUP_KEY)!)!.coins).toBe(500);
-    expect((await SaveManager.load(store)).data.coins).toBe(600);
-  });
 
-  it('starts a fresh profile with a notice when nothing is readable', async () => {
-    const store = new MemoryStore();
-    store.values.set(SAVE_KEY, '{not json');
-    const manager = await SaveManager.load(store);
-    expect(manager.data).toEqual(defaultSave());
-    expect(manager.notice).toBeTruthy();
-    expect(store.values.get(DAMAGED_KEY)).toBe('{not json');
-    expect(store.values.get(SAVE_KEY)).toBe('{not json');
-  });
 
   it('keeps running when storage fails', async () => {
     const manager = await SaveManager.load({

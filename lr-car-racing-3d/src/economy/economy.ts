@@ -1,3 +1,4 @@
+import { UNLOCK_ALL } from '../config/access';
 import { CAREER_EVENTS, CHAPTERS, type Chapter } from '../config/career';
 import { COSMETICS, type CosmeticSlot } from '../config/cosmetics';
 import { upgradeCost, type UpgradeId } from '../config/upgrades';
@@ -16,6 +17,7 @@ export function totalStars(data: SaveData): number {
 }
 
 export function chapterUnlocked(data: SaveData, chapter: Chapter): boolean {
+  if (UNLOCK_ALL) return true;
   return totalStars(data) >= chapter.requiredStars;
 }
 
@@ -24,6 +26,7 @@ export function eventUnlocked(data: SaveData, eventId: string): boolean {
   for (const chapter of CHAPTERS) {
     const i = chapter.events.findIndex((e) => e.id === eventId);
     if (i < 0) continue;
+    if (UNLOCK_ALL) return true;
     if (!chapterUnlocked(data, chapter)) return false;
     return i === 0 || (data.career[chapter.events[i - 1]!.id]?.stars ?? 0) > 0;
   }
