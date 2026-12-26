@@ -32,8 +32,9 @@ export interface LoadingScreen extends Screen {
 /** Sky, horizon and ground colours per environment, as in the 3D themes. */
 const SKY: Record<string, [string, string]> = {
   city: ['#070b24', '#7a4a7e'], coastal: ['#2a63b0', '#ffd2a0'], desert: ['#2f72c8', '#f0dcb0'], alpine: ['#2b3b57', '#b7c3d4'],
+  mixed: ['#2c6fc4', '#f2dcb4'], airport: ['#3f7fd0', '#dfe8f2'],
 };
-const GROUND: Record<string, string> = { city: '#20242d', coastal: '#6f8a3c', desert: '#d2a866', alpine: '#dfe7ef' };
+const GROUND: Record<string, string> = { city: '#20242d', coastal: '#6f8a3c', desert: '#d2a866', alpine: '#dfe7ef', mixed: '#b49a5a', airport: '#80858c' };
 
 export function loadingScreen(config: RaceConfig): LoadingScreen {
   const track = getTrack(config.trackId);

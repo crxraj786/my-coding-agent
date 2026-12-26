@@ -3,8 +3,8 @@
  * start/finish line and the direction of travel follows point order.
  * Points are [x, height, z] in metres.
  */
-export type TrackId = 'harbor' | 'coast' | 'dunes' | 'frost';
-export type ThemeId = 'city' | 'coastal' | 'desert' | 'alpine';
+export type TrackId = 'harbor' | 'coast' | 'dunes' | 'frost' | 'frontier' | 'airport';
+export type ThemeId = 'city' | 'coastal' | 'desert' | 'alpine' | 'mixed' | 'airport';
 export type RunoffSurface = 'concrete' | 'grass' | 'sand' | 'dirt';
 
 export interface TrackConfig {
@@ -72,6 +72,74 @@ export const TRACKS: readonly TrackConfig[] = [
       [-325.5, 24, 109.8], [-366.9, 26, 165.8], [-415.2, 27, 187.9], [-452.7, 27, 163.3], [-459.9, 24, 105.8], [-447.6, 21, 35.3],
       [-440.4, 18, -38.7], [-433.2, 15, -108.9], [-401.2, 13, -157.9], [-341.2, 11, -172.6], [-272.8, 9, -170.1], [-211.2, 8, -184.5],
       [-155.7, 6, -218], [-99.6, 4, -236.2], [-48.8, 1, -215.1], [-16.1, 0, -160.6]
+    ],
+  },
+  {
+    id: 'frontier', name: 'Frontier Loop', theme: 'mixed', environment: 'Mixed Terrain • Golden Afternoon', difficulty: 2,
+    description: 'One lap through desert dunes, a mountain climb and a shaded forest. Every biome flows into the next.',
+    halfWidth: 8, runoff: 5, runoffSurface: 'grass', defaultLaps: 3,
+    points: [
+      [849, 3, 0],
+      [864, 3, 221],
+      [737, 3.2, 412],
+      [526, 4.6, 527],
+      [300, 9.9, 572],
+      [95, 17.6, 572],
+      [-90, 17.6, 544],
+      [-256, 9.9, 487],
+      [-396, 4.6, 397],
+      [-510, 3.2, 285],
+      [-613, 3, 156],
+      [-711, 3, 0],
+      [-777, 3, -198],
+      [-753, 3, -421],
+      [-602, 3, -604],
+      [-355, 3, -677],
+      [-103, 3, -621],
+      [82, 3, -495],
+      [201, 3, -382],
+      [320, 3, -321],
+      [493, 3, -276],
+      [699, 3, -179],
+    ],
+  },
+  {
+    id: 'airport', name: 'Runway Circuit', theme: 'airport', environment: 'Airport Runway • Clear Day', difficulty: 1,
+    description: 'A dedicated airfield circuit: a long runway straight, a taxiway return and wide hangar-side turns.',
+    halfWidth: 12, runoff: 8, runoffSurface: 'concrete', defaultLaps: 2,
+    points: [
+      [-700, 0, -260],
+      [-525, 0, -260],
+      [-350, 0, -260],
+      [-175, 0, -260],
+      [0, 0, -260],
+      [175, 0, -260],
+      [350, 0, -260],
+      [525, 0, -260],
+      [700, 0, -260],
+      [799, 0, -240],
+      [884, 0, -184],
+      [940, 0, -99],
+      [960, 0, 0],
+      [940, 0, 99],
+      [884, 0, 184],
+      [799, 0, 240],
+      [700, 0, 260],
+      [525, 0, 260],
+      [350, 0, 260],
+      [175, 0, 260],
+      [0, 0, 260],
+      [-175, 0, 260],
+      [-350, 0, 260],
+      [-525, 0, 260],
+      [-700, 0, 260],
+      [-799, 0, 240],
+      [-884, 0, 184],
+      [-940, 0, 99],
+      [-960, 0, 0],
+      [-940, 0, -99],
+      [-884, 0, -184],
+      [-799, 0, -240],
     ],
   },
 ];

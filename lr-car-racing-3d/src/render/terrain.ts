@@ -1,6 +1,7 @@
 /** Pure terrain height field: no rendering dependencies, so it can be tested. */
 import { lerp, smoothstep } from '../core/math';
 import type { Track } from '../track/track';
+import { mixedBiome } from './biomes';
 
 export interface Bounds {
   minX: number;
@@ -89,6 +90,14 @@ function themeHeight(track: Track, bounds: Bounds, x: number, z: number, dist: n
       return Math.max(-0.5, wave(x * 1.3, z * 1.1) * 9 + 3) * (0.25 + away) - 0.4;
     case 'alpine':
       return Math.max(-1, wave(x, z) * 14 + 6) * (0.4 + away * 1.6) - 0.5;
+    case 'airport':
+      return -0.45;
+    case 'mixed': {
+      const biome = mixedBiome(bounds, x, z);
+      if (biome === 'mountain') return Math.max(-1, wave(x, z) * 14 + 6) * (0.4 + away * 1.6) - 0.5;
+      if (biome === 'desert') return Math.max(-0.5, wave(x * 1.3, z * 1.1) * 9 + 3) * (0.25 + away) - 0.4;
+      return Math.max(-0.5, wave(x, z) * 4 + 1.2) * (0.5 + away) - 0.4;
+    }
   }
 }
 

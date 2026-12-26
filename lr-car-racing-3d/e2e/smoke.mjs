@@ -359,7 +359,7 @@ try {
 
   // ---- every track, time trial and free drive ----
   if (runs('tracks')) {
-  for (const [track, mode] of [['coast', 'timetrial'], ['dunes', 'free'], ['frost', 'circuit']]) {
+  for (const [track, mode] of [['coast', 'timetrial'], ['dunes', 'free'], ['frost', 'circuit'], ['frontier', 'circuit'], ['airport', 'timetrial']]) {
     await evaluate((config) => window.__lr.app.startRace(config), {
       kind: 'quick', mode, trackId: track, laps: 1, difficulty: 'normal', opponents: mode === 'circuit' ? 5 : 0,
     });

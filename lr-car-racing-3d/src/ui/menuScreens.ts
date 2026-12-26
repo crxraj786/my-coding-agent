@@ -17,7 +17,9 @@ import type { Screen } from './screenManager';
 import { loadTrack, trackOutline } from './trackPreview';
 import { carSilhouette } from './vehicleUi';
 
-const TRACK_BLUE: Record<TrackConfig['theme'], string> = { city: '#38b6ff', coastal: '#ff7a3d', desert: '#ffb020', alpine: '#7fd4ff' };
+const TRACK_BLUE: Record<TrackConfig['theme'], string> = {
+  city: '#38b6ff', coastal: '#ff7a3d', desert: '#ffb020', alpine: '#7fd4ff', mixed: '#9bd36a', airport: '#e8edf5',
+};
 
 const MODES: Array<{ id: RaceMode; name: string; text: string }> = [
   { id: 'circuit', name: 'Circuit Race', text: `Beat ${QUICK_OPPONENTS} rivals over the laps.` },

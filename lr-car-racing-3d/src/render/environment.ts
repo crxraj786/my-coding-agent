@@ -6,6 +6,7 @@ import type { Track } from '../track/track';
 import type { QualityProfile } from './quality';
 import { RoadIndex, computeHeightField, heightAt, trackBounds, wave, type Bounds, type HeightField } from './terrain';
 import { bannerTexture, canvas, facadeTextures, noiseTexture, texture } from './textures';
+import { mixedBiome, type Biome } from './biomes';
 import { THEMES, type ThemeStyle } from './themes';
 
 export interface Environment {
@@ -41,6 +42,7 @@ function buildTerrain(track: Track, field: HeightField, style: ThemeStyle): Terr
   const alternate = new THREE.Color(style.ground.alternate);
   const rock = new THREE.Color(0x6e727c);
   const tmp = new THREE.Color();
+  const bounds = trackBounds(track);
   for (let iz = 0; iz < nz; iz++) {
     for (let ix = 0; ix < nx; ix++) {
       const i = iz * nx + ix;
@@ -54,6 +56,16 @@ function buildTerrain(track: Track, field: HeightField, style: ThemeStyle): Terr
         tmp.lerp(rock, smoothstep(0.2, 0.55, steep));
       }
       if (track.config.theme === 'coastal' && heights[i]! < 0.2) tmp.set(0xc9b27c);
+      if (track.config.theme === 'mixed') {
+        const biome: Biome = mixedBiome(bounds, x, z);
+        if (biome === 'desert') tmp.set(0xd2a866).lerp(base, 0.3);
+        else if (biome === 'forest') tmp.set(0x3f5a2e).lerp(alternate, smoothstep(-0.5, 0.5, wave(z * 1.7, x * 1.3)) * 0.4);
+        else if (biome === 'plain') tmp.set(0x7d8f48).lerp(alternate, smoothstep(-0.5, 0.5, wave(z * 2.1, x * 1.9)) * 0.5);
+        else {
+          const steep = Math.abs(heights[i]! - heights[iz * nx + Math.max(0, ix - 1)]!) / cell;
+          tmp.set(0x6b6f7a).lerp(rock, 0.3 + smoothstep(0.15, 0.5, steep) * 0.7);
+        }
+      }
       color.set([tmp.r, tmp.g, tmp.b], i * 3);
     }
   }
@@ -459,6 +471,62 @@ function alpineScenery(b: Builder): void {
   billboards(b, [['FROST PASS', 'MOUNTAIN RUN', '#7fd4ff'], ['LR MOTORSPORT', 'BUILT TO RACE', '#e0222f']]);
 }
 
+/** One lap through all the biomes: each zone gets its own scatter rules. */
+function mixedScenery(b: Builder): void {
+  const biome = (x: number, z: number): Biome => mixedBiome(b.bounds, x, z);
+  instanced(b.group, pineGeometry(), vertexMaterial(), scatter(b, 520, 2.5, 140, [0.9, 1.7], (x, z) => biome(x, z) === 'forest'), b.bounds, true);
+  instanced(b.group, pineGeometry(), vertexMaterial(), scatter(b, 150, 2.5, 110, [0.8, 1.4], (x, z) => biome(x, z) === 'plain'), b.bounds, true);
+  instanced(b.group, pineGeometry(), vertexMaterial(), scatter(b, 160, 2.5, 110, [0.8, 1.4], (x, z) => biome(x, z) === 'mountain'), b.bounds, true);
+  instanced(b.group, rockGeometry(0x6c717c, 7), vertexMaterial(), scatter(b, 170, 2, 100, [0.8, 3], (x, z) => biome(x, z) === 'mountain'), b.bounds);
+  instanced(b.group, cactusGeometry(), vertexMaterial(), scatter(b, 110, 3, 90, [0.7, 1.3], (x, z) => biome(x, z) === 'desert'), b.bounds, true);
+  instanced(b.group, rockGeometry(0xa9764a, 5), vertexMaterial(), scatter(b, 200, 2, 120, [0.5, 2.4], (x, z) => biome(x, z) === 'desert'), b.bounds);
+  instanced(b.group, mesaGeometry(8), vertexMaterial(), scatter(b, 10, 90, 220, [14, 30], (x, z) => biome(x, z) === 'desert'), b.bounds);
+  const cabins = scatter(b, 8, 8, 60, [0.85, 1.15], (x, z) => biome(x, z) === 'forest');
+  instanced(b.group, cabinGeometry(), vertexMaterial(), cabins, b.bounds);
+  instanced(b.group, warmWindows(), new THREE.MeshBasicMaterial({ color: 0xffc86b, toneMapped: false }), cabins, b.bounds);
+  grandstand(b);
+  billboards(b, [
+    ['FRONTIER LOOP', 'DESERT • MOUNTAIN • FOREST', '#ffb020'], ['LR MOTORSPORT', 'BUILT TO RACE', '#e0222f'],
+  ]);
+}
+
+/** A flat airfield: runway lights along the track, hangars, a control tower and floodlights. */
+function airportScenery(b: Builder): void {
+  const lights = alongTrack(b, 18, 2.2, [-1, 1]);
+  instanced(b.group, merge([
+    paint(new THREE.CylinderGeometry(0.12, 0.12, 0.4, 5).translate(0, 0.2, 0), 0x3a3f47),
+    paint(new THREE.BoxGeometry(0.35, 0.18, 0.35).translate(0, 0.45, 0), 0xf4f8ff),
+  ]), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, toneMapped: false }), lights, b.bounds);
+  const poles = alongTrack(b, 140, 18, [-1, 1]);
+  instanced(b.group, merge([
+    paint(new THREE.CylinderGeometry(0.18, 0.25, 22, 6).translate(0, 11, 0), 0x6b707a),
+    paint(new THREE.BoxGeometry(3.6, 1.2, 3.6).translate(0, 22.4, 0), 0x2a2e36),
+  ]), vertexMaterial(), poles, b.bounds, true);
+  const hangarSpots: Placement[] = [];
+  for (let k = 0; k < 6; k++) {
+    for (const side of [-1, 1]) {
+      const x = -640 + k * 230;
+      const z = side * 430;
+      hangarSpots.push({ x, y: b.terrain.heightAt(x, z), z, yaw: side > 0 ? Math.PI : 0, sx: 1, sy: 1, sz: 1 });
+    }
+  }
+  const hangarColours = [0xc9ced6, 0xb8c2cc, 0xd8dde4];
+  instanced(b.group, buildingGeometry(64, 18, 46), vertexMaterial(), hangarSpots.filter((_, i) => i % 3 === 0), b.bounds, true);
+  instanced(b.group, buildingGeometry(52, 14, 38), new THREE.MeshStandardMaterial({ color: hangarColours[1], roughness: 0.6, metalness: 0.25 }),
+    hangarSpots.filter((_, i) => i % 3 === 1), b.bounds, true);
+  instanced(b.group, buildingGeometry(40, 10, 30), new THREE.MeshStandardMaterial({ color: hangarColours[2], roughness: 0.7, metalness: 0.15 }),
+    hangarSpots.filter((_, i) => i % 3 === 2), b.bounds, true);
+  const towerY = b.terrain.heightAt(1080, -300);
+  const tower = merge([
+    paint(new THREE.CylinderGeometry(7, 9, 46, 10).translate(0, 23, 0), 0xdfe4ea),
+    paint(new THREE.CylinderGeometry(14, 10, 6, 12).translate(0, 49, 0), 0x3b4450),
+    paint(new THREE.CylinderGeometry(15, 15, 1.2, 12).translate(0, 53, 0), 0xe0222f),
+  ]);
+  instanced(b.group, tower, vertexMaterial(), [{ x: 1080, y: towerY - 0.2, z: -300, yaw: 0, sx: 1, sy: 1, sz: 1 }], b.bounds, true);
+  grandstand(b);
+  billboards(b, [['RUNWAY CIRCUIT', 'AIRPORT • LIVE', '#38b6ff'], ['LR MOTORSPORT', 'BUILT TO RACE', '#e0222f']]);
+}
+
 /** Hazy silhouettes far beyond the circuit: peaks, mesas or a city skyline. */
 function horizonRing(b: Builder, style: ThemeStyle): void {
   const theme = b.track.config.theme;
@@ -490,7 +558,7 @@ function horizonRing(b: Builder, style: ThemeStyle): void {
         push(a, r, -10, c); push(a2, r, -10, c); push(a, r, h, c);
         push(a2, r, -10, c); push(a2, r, h, c); push(a, r, h, c);
       } else {
-        const tall = theme === 'alpine' ? 190 : theme === 'desert' ? 60 : 75;
+        const tall = theme === 'alpine' ? 190 : theme === 'mixed' ? 120 : theme === 'airport' ? 30 : theme === 'desert' ? 60 : 75;
         const h = tall * (0.35 + rng() * 0.65) * (layer ? 1.35 : 1);
         const base = tint(mix);
         const peak = theme === 'alpine' ? tint(mix * 0.6, snow) : tint(mix + 0.1);
@@ -596,7 +664,10 @@ export function buildEnvironment(track: Track, quality: QualityProfile): Environ
   const builder: Builder = {
     group, track, bounds, roads, terrain, rng: createRng(1234 + track.count), density: quality.density,
   };
-  const scenery = { city: cityScenery, coastal: coastalScenery, desert: desertScenery, alpine: alpineScenery };
+  const scenery = {
+    city: cityScenery, coastal: coastalScenery, desert: desertScenery, alpine: alpineScenery,
+    mixed: mixedScenery, airport: airportScenery,
+  };
   scenery[track.config.theme](builder);
   horizonRing(builder, style);
 
