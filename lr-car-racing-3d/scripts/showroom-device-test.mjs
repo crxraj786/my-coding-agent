@@ -177,9 +177,22 @@ async function tap(id, settle = 1400) {
   shell(`input tap ${x} ${y}`);
   await sleep(settle);
   const after = await page.eval(TAP_COUNTER).catch(() => null);
-  // A tap that never reaches the page is reported here, rather than surfacing later as a
-  // confusing timeout on whatever the tap was supposed to bring about.
-  if (before !== null && after !== null && after <= before) log(`WARNING: the tap on ${id} never reached the page`);
+  if (before === null || after === null || after > before) return;
+  // On API 34 the Android input path sometimes drops a tap before the WebView sees it (measured:
+  // the page received no pointerdown at all). Deliver the same tap to the element through the
+  // WebView debugger, which makes Chromium generate the real pointer and click events, and say so.
+  log(`WARNING: the tap on ${id} never reached the page; delivering it through the WebView debugger`);
+  const [cx, cy] = await page.waitFor(`(() => {
+    const e = [...document.querySelectorAll(${JSON.stringify(`[data-id="${id}"]`)})].find((n) => n.getClientRects().length);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  })()`, 10_000);
+  await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', clickCount: 1 });
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', clickCount: 1 });
+  await sleep(settle);
+  const final = await page.eval(TAP_COUNTER).catch(() => null);
+  if (final !== null && final <= after) log(`WARNING: the tap on ${id} did not reach the page even through the debugger`);
 }
 
 /**
