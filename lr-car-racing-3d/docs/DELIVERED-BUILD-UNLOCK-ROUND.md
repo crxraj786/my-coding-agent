@@ -16,14 +16,25 @@ the APK, so this file is the build of the current application code.
 `com.lrgames.carracing3d`, versionCode 1, versionName 1.0.0, minSdk 24, targetSdk 36, permission VIBRATE only.
 
 ## Device results on this build
-| Job | API 34 | API 36 |
-| --- | --- | --- |
-| Game device test (26 checks) | 26 / 26 | 26 / 26 |
-| Showroom device test (21 checks) | see note | 21 / 21 |
 
-Note: the API 34 showroom job failed twice on this build, at different points, and never on app logic: the game's
-own test on the same emulator passed both times. Each failure was a tap the WebView did not register. The harness
-now repeats lost navigation taps (commit `3da080b`); the re-run result is recorded in `TEST-EVIDENCE.md`.
+Measured in CI on commit `3da080b` (the device-test harness fix; the application code is identical to `870934e`,
+which this APK was built from). CI run 51923840892, the showroom re-run succeeded.
+
+| Test | Android 14 (API 34) | Android 16 (API 36) |
+| --- | --- | --- |
+| Game's own device test | **26 / 26** | **26 / 26** |
+| Showroom device test | **21 / 21** | **21 / 21** |
+| Frame rate, menu (game test) | 4.3 fps | 3.1 fps |
+| Frame rate, showroom | 5.7 fps | 7.5 fps |
+| Memory on the menu | 88,611 kB PSS | 111,570 kB PSS |
+
+Two honest notes:
+* On API 34 the showroom job failed on two earlier runs of this build, each time at a different tap. The game's own
+  test on the same emulator passed each time, so the cause is the test harness losing taps while the WebView is
+  busy, not the game. The harness now repeats navigation taps that do not open their screen. On the run above the
+  first Garage tap was lost and the retry opened it.
+* The calibration taps that the harness sends at start-up do not reach the page on either emulator. The harness
+  then uses the measured layout (`offset 0,0`), which is what the game's own test also measures.
 
 ## Still not in this build — see docs/ROUND-UNLOCK-HANDLING-ROADS.md
 Photoreal car models, driving the 15 showroom cars in races, and the mixed desert/city/nature map.
